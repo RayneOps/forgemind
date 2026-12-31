@@ -1,0 +1,4 @@
+# Keep downloadable evidence identical to the recorded SHA-256 digests.
+docs/demo/*.step -text
+docs/demo/*.stl -text
+docs/demo/*.zip -text

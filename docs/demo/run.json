@@ -1,0 +1,100 @@
+{
+  "downloads": [
+    {
+      "file": "original.step",
+      "bytes": 29702,
+      "sha256": "6e210bd4a6882b3f0cedb0d96906768b58086b71ea8db75c349e27e48d7692fe"
+    },
+    {
+      "file": "original.stl",
+      "bytes": 1484,
+      "sha256": "4ee83aa766dc09e07bb497796269a95113333a591b33325c5b70a01e790c9fe9"
+    },
+    {
+      "file": "restarted.step",
+      "bytes": 29702,
+      "sha256": "6e210bd4a6882b3f0cedb0d96906768b58086b71ea8db75c349e27e48d7692fe"
+    },
+    {
+      "file": "wide.zip",
+      "bytes": 35678,
+      "sha256": "c63dd67f71c5d16d2f23b9ba1372ebdc38b8244b603c9c3703bda3e89979ff71"
+    }
+  ],
+  "environment": {
+    "python": "3.14.3 (tags/v3.14.3:323c59a, Feb  3 2026, 16:04:56) [MSC v.1944 64 bit (AMD64)]",
+    "platform": "win32 sys.getwindowsversion(major=10, minor=0, build=26100, platform=2, service_pack='')",
+    "revision_sha": "68748e62550cb12e5ef5547ba1257eb126a415f7",
+    "dirty": true,
+    "versions": {
+      "scipy": "1.18.1",
+      "numpy": "2.5.4",
+      "build123d": "0.13.0",
+      "cadquery-ocp-novtk": "8.0.1.1.0",
+      "pydantic": "2.13.4"
+    },
+    "job": "ac16337f-030e-4a74-8bb3-c480d832534f",
+    "revision": "872147b0-bf1b-4f83-b096-31297033c169",
+    "created": 1798642645.2043042,
+    "runtime_s": 44.97513959999196,
+    "physical": "no physical evidence",
+    "catalogue": "0.1.0",
+    "selected": 15.0,
+    "closest": 15.0,
+    "numerical": "passed",
+    "verdict": "pass",
+    "settings": "RK45 dense, rtol 1e-8 atol 1e-10 step \u2264 RC/100. Repeat tolerances /10 and step /2. 121 uniform plot samples.",
+    "stages": {
+      "simulate_and_compare": "completed"
+    },
+    "hashes": {
+      "README.md": "31814a72f4c59013ccbbcc59083b22edd963ebdf49c1e790cdf1edcc1eb1196a",
+      "design.json": "64d7ab7f031faf33d6b8ea67e50f9ae7a1bc9821619b5ea793fb417c90803aa2",
+      "requirements.json": "9c7e6b9662560d52c0f02d348ffe0511f6af160f400a30af5c54e071d11b9762",
+      "sources.json": "1d8bce41d3ad6702b38b3e275363ac0de2e55938bd048c7a79a83a239f917936",
+      "card.json": "34ca42740911ee3c408e609799b89974cc6734ed83ce7db76ae72ac16d542543",
+      "checks.json": "f0e8de7191f33108eb52854e542110288b73a989885b654b7b7a418fd3825992",
+      "report.html": "216ac1348ab7138fe154d44035e4679b1b42dbfe9b3a069186ed47d89f5df8d2",
+      "traces/1.csv": "f2b5d5571f234ce62a8375ed8d3f54773f939b1204da32e993089d136a6a8b97",
+      "traces/2.csv": "a4c91a3a6ada1b319e50cee8ed5d1766d3c8dafd7653503d4ee9fbaffc93438c",
+      "traces/3.csv": "4ca0c66d77442bc7e35913fbf92dec216b56c2def062a991f4b2cb2b32561442",
+      "traces/4.csv": "93f9f7437a66aa524799824cf00a761f7a3b612f5f2b755e5725cc9a4e929951",
+      "traces/5.csv": "8bcc32c6e465abd9c2040cdd38ee2a5ed59725b67c34c8f8bd02aa9b0b259da9",
+      "traces/6.csv": "94e5c6c711fda8ef56f10838cc96ec75e331cc44a0273197564c54ac1a35dfac",
+      "traces/7.csv": "ae6f7daa6836b9ca131d352eb321e04c134b763002840f5d5c47304540eb3b69",
+      "traces/8.csv": "7f8ef5795be833170eafadce1e9648bc3450efe1918373c156f1cfb55b28bff6",
+      "traces/9.csv": "a4aaa4098f9b377a31a29747d4cd5e874f3b3762c3cd4a25cb8cdfbe9111bf5a",
+      "traces/10.csv": "a9760cfd4ca33e175567e9aa3355c2c77d53a93c0a4c891a4b548086a5caa25f",
+      "traces/11.csv": "20381604604229aeeef2de59ff595a8023e84eeb8cdcc756fff5b5b3cd79e63e",
+      "traces/12.csv": "7889fbdd3a0ba4559cbd802a519ace94bc526cbcfcc63c6b7da1577d53b2631f",
+      "traces/13.csv": "b0aa085288d6a36ebec304f6413cb52e812f969e95f8069e5cbb88f4ce9ba374",
+      "traces/14.csv": "66bbf4e24fa4db1f9232ea00ebf49935a87a0b3814420f64766023bc26eb40b4",
+      "traces/15.csv": "b5635b16e6f9bef5edda691adecbfaa8c90e2368898fca8bb5b48ff3f5291c06",
+      "traces/16.csv": "e6069f72be3496d3cdc204807168a39925e504ccd04c3fef1d453b5c5ef7fb78",
+      "traces/17.csv": "8b98a219937d68828a4098f144b5b8ca995ee044fb8f03f5d0376a6c975918f6",
+      "traces/18.csv": "4a17ba45ecf658bbf3076ee5698a49a8768e1e2b7f6190b4f28dd0ea2ee4a695",
+      "traces/19.csv": "6e3379b63682528be4274becaf339c1543e9c1aea895121dc5137c8e71dff721",
+      "traces/20.csv": "dcc74ea6ee1accb09f059315d637077e4f44b33be89edd64776039854627222f",
+      "candidates.csv": "2eb8cd518b5b23bd3e6af9433a79ec62f297dea2b942c2bfeee9c6699516c536"
+    }
+  },
+  "seconds": "150",
+  "memory": "512",
+  "additional_synthetic_outputs": [
+    {
+      "file": "revised.step",
+      "bytes": 29702,
+      "sha256": "5aa2c501760706d1757e689baa107f608a221d0e120444ac831dd2c45542038c"
+    },
+    {
+      "file": "revised.stl",
+      "bytes": 1484,
+      "sha256": "634ee14812a298c1dc7ce729d569aecc54edf035fcb2ba509c2491c35d291acb"
+    },
+    {
+      "file": "narrow.zip",
+      "bytes": 35715,
+      "sha256": "5fc936420491dedb0429d663a0bde60d28eb99da541ddf40a3705bead3ecb2d6"
+    }
+  ]
+}
