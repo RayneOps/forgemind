@@ -1,6 +1,7 @@
-﻿"""Offline examples and optional structured corroboration. Never trust model verdicts."""
+"""Offline examples and optional structured corroboration. Never trust model verdicts."""
 from typing import Literal,Protocol
-from pydantic import ValidationError
+from pydantic import Field, ValidationError
+from .provenance import verify, INJECTION
 from .contracts import Design,Strict
 
 class Draft(Strict):
@@ -11,28 +12,39 @@ class Draft(Strict):
 
 class Clarification(Strict):
     status:Literal["needs clarification","unsupported"]
-    reason:str
+    reason:str = Field(min_length=1, max_length=500)
 
 class Provider(Protocol):
     def __call__(self,request:str,correction:bool)->str: ...
 
-def corroborate(request:str,accepted:Design,provider:Provider)->Draft|Clarification:
-    """Testable provider boundary. A provider may never change accepted constraints."""
-    for retry in (False,True):
+
+def extract(request: str, provider: Provider) -> Draft | Clarification:
+    if not 1 <= len(request.strip()) <= 2000 or INJECTION.search(request):
+        return Clarification(status="unsupported", reason="Use only engineering quantities and constraints.")
+    for correction in (False, True):
         try:
-            raw=provider(request,retry)
-            if len(raw)>12000:
+            raw = provider(request,correction)
+            if len(raw.encode())>12000:
                 break
             try:
-                return Clarification.model_validate_json(raw)
+                response = Clarification.model_validate_json(raw)
+                return Clarification(status=response.status,reason="Check the model, units and required quantities.")
             except ValidationError:
-                draft=Draft.model_validate_json(raw)
-            if (draft.design!=accepted or set(draft.spans)!=set(accepted.model_dump())
-                or any(not span or span not in request for span in draft.spans.values())):
-                break
-            return draft
+                draft = Draft.model_validate_json(raw)
         except ValidationError:
             continue
         except TimeoutError:
             break
-    return Clarification(status="needs clarification",reason="Check the accepted form. Provider data could not be confirmed.")
+        try:
+            verify(request,draft.design,draft.spans)
+        except ValueError as exc:
+            return Clarification(status="needs clarification",reason=f"Check {exc}. Quote each value with its role and units.")
+        return draft
+    return Clarification(status="needs clarification",reason="The gateway did not provide a valid structured draft.")
+
+
+def corroborate(request: str, accepted: Design, provider: Provider) -> Draft | Clarification:
+    draft = extract(request,provider)
+    if isinstance(draft,Draft) and draft.design != accepted:
+        return Clarification(status="needs clarification",reason="The draft differs from the reviewed form.")
+    return draft
