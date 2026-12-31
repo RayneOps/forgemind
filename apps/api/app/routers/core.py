@@ -1,5 +1,10 @@
-﻿"""Project ownership is resolved before every nested lookup."""
+"""Project ownership is resolved before every nested lookup."""
 import time
+from typing import Literal
+from app.core.gateway import Gateway, GatewayError, availability
+from app.core.proposal import Draft, extract, corroborate
+from app.core.provenance import verify, DEFAULTS
+from app.core.review import receipt, valid
 from fastapi import APIRouter,Depends,HTTPException,BackgroundTasks,Response,Query
 from sqlalchemy.exc import IntegrityError
 from pydantic import Field
@@ -35,39 +40,94 @@ def job(ctx,rid):
 class Text(Strict):
     request:str=Field(min_length=1,max_length=2000)
 
+    mode: Literal["offline","gateway"] = "offline"
+    parent: str | None = Field(default=None,max_length=36)
+
+
+class Proposal(Text):
+    reviewed: Design | None = None
+
+
 class Freeze(Text):
     design:Design
-    parent:str|None=None
+    approved: bool = False
+    token: str = Field(default="",max_length=64,pattern="^[a-f0-9]*$")
+    issued: int = 0
+    spans: dict[str,str] = Field(default_factory=dict,max_length=20)
 
 class Start(Strict):
     key:str=Field(min_length=1,max_length=100,pattern=r"^[a-zA-Z0-9_-]+$")
 
 EXAMPLES=["Create an open-top enclosure for a classroom sensor project. Outer dimensions 80 × 50 × 30 mm. Use 2 mm walls and a 2 mm floor. Export STEP and STL.",
-"Design a charging circuit with a 5 V ideal step, a 10 µF capacitor initially at 0 V, and one resistor from 10, 12, 15 or 18 kΩ. The capacitor must reach 3.00–3.30 V at 150 ms, including ±1% resistance and ±5% capacitance variation. Simulate for 600 ms and explain the selection."]
+"Design a charging circuit with a 5 V ideal step, a 10 µF capacitor initially at 0 V, and one resistor from 10, 12, 15 or 18 kΩ. The capacitor must reach 3.00–3.30 V at 150 ms, including ±1% resistance and ±5% capacitance variation. Simulate for 600 ms and explain the selection.",
+"Find the unloaded divider output for a 5 V supply with 10 kΩ above and 10 kΩ below the tap.",
+"Release a 1 kg mass from 1 m at rest with a 4 N/m spring and 4 N·s/m damping. Simulate 1 s.",
+"Release a 1 m ideal pendulum at 30 degrees from rest with gravity 9.81 m/s². Measure its period."]
 
 @router.get("/models")
 def models(ctx=Depends(scope)):
-    return dict(presets=PRESETS,examples=EXAMPLES,card=metadata("card"),sources=metadata("catalogue"),
+    return dict(development=metadata("development"),gateway=availability(),presets=PRESETS,examples=EXAMPLES,card=metadata("card"),sources=metadata("catalogue"),
                 bounds=[type(d).model_json_schema() for d in PRESETS])
 
 def normalize(s):
     return " ".join(s.replace("μF","uF").replace("µF","uF").replace("kΩ","kOhm").replace("–","-").split())
 
+def head(ctx, design: Design) -> str | None:
+    db,project = ctx
+    query = db.query(Revision).filter_by(project_id=project.id).order_by(Revision.created.desc())
+    return next((r.id for r in query if r.frozen["design"]["model_id"]==design.model_id),None)
+
+
+def sign(ctx, body: Text, design: Design, spans: dict, issued: int) -> str:
+    _, project = ctx
+    return receipt(project.id,project.owner_id,body.parent,head(ctx,design),body.request,design,spans,issued)
+
+
 @router.post("/proposals")
-def propose(body:Text,ctx=Depends(scope)):
+def propose(body:Proposal,ctx=Depends(scope)):
+    parent = revision(ctx,body.parent) if body.parent else None
+    if body.mode=="gateway":
+        provider = Gateway()
+        try:
+            draft = (corroborate(body.request,body.reviewed,provider) if body.reviewed
+                     else extract(body.request,provider))
+        except GatewayError as exc:
+            raise HTTPException(exc.status,str(exc),headers={"X-Request-ID":provider.request_id}) from None
+        if not isinstance(draft,Draft):
+            return draft
+        if parent and parent.frozen["design"]["model_id"]!=draft.design.model_id:
+            raise HTTPException(409,"Switch model before requesting a revision.")
+        issued = int(time.time())
+        return draft.model_dump() | dict(issued=issued,request_id=provider.request_id,
+            conversions=verify(body.request,draft.design,draft.spans),
+            defaults=sorted(DEFAULTS & draft.design.model_dump().keys()),
+            token=sign(ctx,body,draft.design,draft.spans,issued))
     for text,d in zip(EXAMPLES,PRESETS):
         if normalize(text)==normalize(body.request):
             return dict(status="draft",design=d,origins={k:"user" for k in d.model_dump()},missing=[])
-    return dict(status="unsupported",missing=["design"],reason="Offline parser accepts the two examples. Review every form field.")
+    return dict(status="unsupported",missing=["design"],reason="Offline parser accepts the listed examples. Review every form field.")
 
 @router.post("/revisions")
 def freeze(body:Freeze,ctx=Depends(scope)):
     db,p=ctx
     if body.parent and revision(ctx,body.parent).frozen["design"]["model_id"]!=body.design.model_id:
         raise HTTPException(409,"Parent model mismatch")
-    data=body.model_dump()
+    data=body.model_dump(exclude={"token","issued","approved","spans"})
+    if body.mode=="gateway":
+        if not body.approved or not valid(body.token,sign(ctx,body,body.design,body.spans,body.issued),body.issued):
+            raise HTTPException(409,"Review required. The draft changed, expired or was superseded.")
+        data["conversions"]=verify(body.request,body.design,body.spans)
+        data["spans"]=body.spans
+    elif body.token or body.spans:
+        raise HTTPException(409,"Discard the gateway draft before switching mode.")
     data.update(schema_version="1.0",catalogue="0.1.0",origins={k:"user:accepted form" for k in data["design"]},
         assumptions=metadata("card")["limits"] if body.design.model_id=="rc_charge.v1" else "Sharp corners, no holes, millimetres")
+    card=metadata("development").get(body.design.model_id)
+    if card:
+        data.update(assumptions=card["limits"],review=card["review"],card_version=card["version"])
+    if body.mode=="gateway":
+        data["origins"]={key:"catalogue default" if key in DEFAULTS else "reviewed request"
+                         for key in data["design"]}
     r=Revision(project_id=p.id,creator=p.owner_id,parent=body.parent,created=time.time(),frozen=data)
     db.add(r)
     db.commit()

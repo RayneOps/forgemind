@@ -95,6 +95,12 @@ def _resistor_network(components: list, supply_voltage, frequency) -> dict:
     return result
 
 
+def divider_values(supply_v: float, top_ohm: float, bottom_ohm: float) -> tuple[float, float]:
+    """Return unrounded lower voltage (V) and series current (A)."""
+    total = top_ohm + bottom_ohm
+    return supply_v * (bottom_ohm / total), supply_v / total
+
+
 def _voltage_divider(components: list, supply_voltage, frequency) -> dict:
     """Voltage divider: Vout = Vin * R2 / (R1 + R2)"""
     resistors = [c for c in components if c.get("type", "").lower() == "resistor"]
@@ -121,8 +127,7 @@ def _voltage_divider(components: list, supply_voltage, frequency) -> dict:
 
     if supply_voltage is not None:
         v_in = float(supply_voltage)
-        v_out = v_in * ratio
-        i_div = v_in / r_total
+        v_out, i_div = divider_values(v_in, r1_val, r2_val)
         result["v_in_v"] = v_in
         result["v_out_v"] = round(v_out, 4)
         result["divider_current_ma"] = round(i_div * 1000, 4)

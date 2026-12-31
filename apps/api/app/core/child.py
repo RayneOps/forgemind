@@ -1,7 +1,8 @@
 """Fixed operations only. Parent monitors process resources and lifetime."""
-import sys,json,socket
+import sys,json,socket,os,time
+started = time.perf_counter()
 from pathlib import Path
-from .contracts import validate,Enclosure
+from .contracts import validate,Enclosure,Charge,Divider,Oscillator,Pendulum
 from .geometry import build,reopen
 
 def offline(*args):
@@ -9,6 +10,8 @@ def offline(*args):
 
 if __name__=="__main__":
     socket.socket.connect=offline
+    socket.socket.connect_ex=offline
+    socket.socket.sendto=offline
     folder=Path(sys.argv[1])
     design=validate(json.loads((folder/"input.json").read_bytes()))
     from .workflow import stages
@@ -24,11 +27,22 @@ if __name__=="__main__":
 
     try:
         if isinstance(design,Enclosure):
+            result["solver_version"]="occt_enclosure.v1"
+            result["settings_version"]="sharp_mm.v1"
             stages({"build":(),"persist":("build",),"reopen":("persist",)},
                 {"build":lambda:build(design,folder),"persist":persist,"reopen":verify},states)
+        elif isinstance(design, Charge):
+            from .charge import solve, SCALAR
+            ready = time.perf_counter()
+            result.update(solve(design, os.environ.get("CORE_RC_SOLVER", SCALAR)))
+            result["timing"] = {"startup_s": ready-started, "integration_s": time.perf_counter()-ready}
+            states["simulate_and_compare"] = "completed"
+        elif isinstance(design, (Divider, Oscillator, Pendulum)):
+            from .development import simulate
+            result.update(simulate(design))
+            states[design.model_id] = "completed"
         else:
-            from .charge import solve
-            stages({"simulate_and_compare":()}, {"simulate_and_compare":lambda:result.update(solve(design))},states)
+            raise ValueError("No registered worker")
     finally:
         (folder/"stages.json").write_text(json.dumps(states),encoding="utf8")
     result["stages"]=states

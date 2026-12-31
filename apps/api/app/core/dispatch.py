@@ -28,6 +28,7 @@ def execute(db,j,paths):
         env={k:v for k,v in os.environ.items() if k.upper() in
              {"PATH","SYSTEMROOT","TEMP","TMP","USERPROFILE","WINDIR","LOCALAPPDATA","SYSTEMDRIVE","COMSPEC","PATHEXT","APPDATA","PROGRAMFILES"}}
         env.update(PYTHONPATH=os.pathsep.join(p for p in sys.path if p and Path(p).is_absolute()),OPENBLAS_NUM_THREADS="1",OMP_NUM_THREADS="1",XDG_CACHE_HOME=tmp)
+        env["CORE_RC_SOLVER"] = os.getenv("CORE_RC_SOLVER", "rc_batch.v1")
         start=time.monotonic()
         with subprocess.Popen([sys.executable,"-m","app.core.child",tmp,*map(str,paths.values())],
                 cwd=Path(__file__).resolve().parents[2],env=env,stdout=subprocess.DEVNULL) as proc:
@@ -47,6 +48,8 @@ def execute(db,j,paths):
                     db.get(Run,j.id).heartbeat=time.time()
                     db.commit()
                     time.sleep(.3)
+                if time.monotonic() - start > LIMIT:
+                    raise TimeoutError("Time budget exceeded")
                 if proc.wait()!=0:
                     stages=folder/"stages.json"
                     raise WorkerFailure(stages.read_text(encoding="utf8") if stages.exists() else "Check installed tools and limits.")
@@ -77,8 +80,11 @@ def dispatch(job_id: str):
             result=execute(db,j,paths)
             run.manifest=environment()|dict(job=j.id,revision=rev.id,created=rev.created,
                 runtime_s=time.monotonic()-start,physical="no physical evidence",catalogue="0.1.0")
+            export_start = time.monotonic()
+            run.manifest = run.manifest | {k: result[k] for k in ("solver_version", "settings_version", "timing") if k in result}
             if "zip" in paths:
                 export(paths["zip"],rev.frozen,result,run.manifest)
+            storage_start = time.monotonic()
             files=[]
             for ext,path in paths.items():
                 data=path.read_bytes()
@@ -92,9 +98,12 @@ def dispatch(job_id: str):
                 db.add(artifact)
                 files.append(meta|dict(id=artifact.id))
             db.flush()
+            now = time.monotonic()
+            run.manifest = run.manifest | dict(export_s=storage_start-export_start,
+                storage_s=now-storage_start, runtime_s=now-start)
             if not owned(db,j) or not db.query(Job).filter_by(id=job_id,status="running").update(dict(
                     outputs_json=result|dict(files=files),artifact_id=files[0]["id"],status="completed",
-                    logs="Validated frozen input. "+("Saved, reopened STEP and checked binary STL." if "step" in paths else "Compared baseline, refined and analytical voltage."),
+                    logs="Validated frozen input. "+("Saved, reopened STEP and checked binary STL." if "step" in paths else "Compared baseline, refined and analytical voltage." if "cases" in result else "Computed development model and checked independent reference."),
                     completed_at=datetime.now(timezone.utc))):
                 raise InterruptedError("Cancelled")
             run.active=None

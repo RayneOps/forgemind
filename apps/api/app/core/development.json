@@ -1,0 +1,26 @@
+{
+  "divider.v1": {
+    "version":"0.1.0", "review":"development only, human review pending",
+    "source":"OpenStax University Physics II §10.2",
+    "url":"https://openstax.org/books/university-physics-volume-2/pages/10-2-resistors-in-series-and-parallel",
+    "limits":"Ideal unloaded DC, output across lower resistor relative to return. No leakage or tolerance. Supply ±1000 V and 0.01–10000 kΩ.",
+    "equation":"Vout = Vs Rbottom / (Rtop + Rbottom)",
+    "check":"Compare voltage ratio with series current times lower resistance to 1e-8 V."
+  },
+  "oscillator.v1": {
+    "version":"0.1.0", "review":"development only, human review pending",
+    "source":"OpenStax University Physics I §15.5",
+    "url":"https://openstax.org/books/university-physics-volume-1/pages/15-5-damped-oscillations",
+    "limits":"Unforced linear spring, viscous damping, released from rest. Positive mass, stiffness, displacement and duration (0.01–10000 SI). Damping 0–10000 N·s/m. Bounded step count.",
+    "equation":"m x″ + b x′ + k x = 0",
+    "check":"Compare refined RK45 and matrix exponential at final displacement, 1e-8 m absolute plus 1e-6 relative."
+  },
+  "pendulum.v1": {
+    "version":"0.1.0", "review":"development only, human review pending",
+    "source":"OpenStax University Physics I §15.4",
+    "url":"https://openstax.org/books/university-physics-volume-1/pages/15-4-pendulums",
+    "limits":"Point mass on a massless rigid link, released from rest. No drag. Angle from vertical 0.1 to below 170 degrees. Length and chosen gravity 0.01–10000 SI.",
+    "equation":"θ″ = −g sin(θ)/L with θ in radians",
+    "check":"Twice the interval between consecutive zero crossings compared with 4 √(L/g) K(sin²(θ₀/2)), 1e-8 s absolute plus 1e-6 relative."
+  }
+}

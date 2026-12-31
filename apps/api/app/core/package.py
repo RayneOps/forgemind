@@ -26,6 +26,8 @@ def table(rows):
     return buf.getvalue()
 
 def export(path,design,result,manifest):
+    if "model_id" in result:
+        return export_development(path,design,result,manifest)
     checks=[]
     files={"README.md":"Offline simulation only. Replay with python -m app.core.replay FILE.zip from apps/api.",
         "design.json":design,"requirements.json":design["design"],"sources.json":metadata("catalogue"),
@@ -35,10 +37,30 @@ def export(path,design,result,manifest):
         checks.append({k:v for k,v in item.items() if k!="trace"})
         files[f'traces/{len(checks)}.csv']=table([["ms","V"],*[(i*design["design"]["duration_ms"]/120,v) for i,v in enumerate(item["trace"])]])
     files["candidates.csv"]=table([list(checks[0]),*[list(row.values()) for row in checks]])
+    write_archive(path, files, manifest | {k:v for k,v in result.items() if k!="cases"})
+
+
+def export_development(path: Path, design: dict, result: dict, manifest: dict) -> None:
+    model = result["model_id"]
+    card = metadata("development")[model]
+    files = {
+        "README.md":"Development simulation. Replay from apps/api with python -m app.core.replay FILE.zip",
+        "design.json":design, "card.json":card, "checks.json":result["verification"],
+        "metrics.json":result["metrics"],
+        "report.html":f"<h1>{model}</h1><p>Numerical check {result['numerical']}. No physical evidence.</p>",
+    }
+    series = result["series"]
+    if series:
+        files["trace.csv"] = table([["time_s",series["unit"]],*zip(series["time_s"],series["values"],strict=True)])
+    write_archive(path, files, manifest | {k:v for k,v in result.items()
+                                          if k not in ("series","metrics","verification")})
+
+
+def write_archive(path: Path, files: dict, manifest: dict) -> None:
     with zipfile.ZipFile(path,"x",zipfile.ZIP_DEFLATED) as z:
         hashes={}
         for name,value in files.items():
             data=(value if isinstance(value,str) else json.dumps(value)).encode()
             hashes[name]=digest(data)
             z.writestr(name,data)
-        z.writestr("manifest.json",json.dumps(manifest|{k:v for k,v in result.items() if k!="cases"}|dict(hashes=hashes)))
+        z.writestr("manifest.json",json.dumps(manifest|dict(hashes=hashes)))
