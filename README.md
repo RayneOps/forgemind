@@ -1,3 +1,15 @@
+# ForgeMind | Local sensor lab
+
+## One minute with the services running
+
+Open http://localhost:3000/auth, create a synthetic account and enter Classroom sensor. Choose **Start Project**. On **Core** review the offline enclosure, Generate and test, rotate the STL and download both files. Change length to 90 and run again. Select RC, run, then change only the voltage limits to 3.15 and 3.17 and rerun. Open the earlier revision to see its evidence.
+
+Independent geometric checks and ideal circuit simulations only. No automated PCB fit, wiring, integrated hardware validation, physical test or verified AI execution.
+
+[Windows setup and evidence](docs/demo/README.md) | [Trace a click](docs/START_HERE.md) | [Status](docs/CAPABILITIES.md) | [Build log](docs/BUILD_LOG.md) | [Decisions](docs/DECISIONS.md) | [Dependencies](docs/DEPENDENCIES.md)
+
+The original tracked database must stay private. Use the isolated setup above. The following historical overview predates recovery. Current capabilities and setup take precedence.
+
 # ForgeMind AI — AI-Native Engineering Workstation
 
 Private Alpha · v0.1.0
