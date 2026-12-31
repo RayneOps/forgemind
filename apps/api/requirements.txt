@@ -7,7 +7,11 @@ uvicorn[standard]==0.52.0
 
 # Database
 sqlalchemy==2.0.52
-# alembic==1.14.x (install separately)
+alembic==1.20.1
+build123d==0.13.0
+cadquery-ocp-novtk==8.0.1.1.0
+psutil==7.2.2
+bcrypt==4.3.0
 
 # Validation
 pydantic==2.13.4
@@ -21,17 +25,15 @@ passlib[bcrypt]==1.7.4
 httpx==0.28.1
 
 # Engineering / numerical
-numpy>=2.5.0
-scipy>=1.18.0   # Python 3.14 compatible
-sympy>=1.14.0
+numpy==2.5.4
+scipy==1.18.1   # Python 3.14 compatible
+sympy==1.14.0
 
 # AI providers
 openai==2.36.0
-anthropic>=0.36.0   # install separately, check Python 3.14 compat
+anthropic==1.17.0   # install separately, check Python 3.14 compat
 
 # Engineering note:
 # python-control is NOT compatible with Python 3.14 (requires <3.13)
 # Control systems analysis implemented directly via scipy.signal
 #
-# build123d: Python 3.14 compatibility under evaluation
-# Install separately and check: pip install build123d
