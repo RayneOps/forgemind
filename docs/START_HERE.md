@@ -1,6 +1,6 @@
 # From click to an engineering file
 
-With both services running, open http://localhost:3000/auth and create a synthetic account. Enter Classroom sensor in the dashboard objective and choose **Start Project**. Core opens by default. Leave the offline example in place, choose Extract example and review the values. Only the two full examples and the documented unit spellings parse offline. Edit the form for other values. The accepted form takes precedence over the original text.
+With both services running, open http://localhost:3000/auth and create a synthetic account. Enter Classroom sensor in the dashboard objective and choose **Start Project**. Core opens by default. Leave the offline example in place, choose Extract example and review the values. Only the five full examples and the documented unit spellings parse offline. Edit the form for other values. The accepted form takes precedence over the original text.
 
 ## Follow the request
 
@@ -25,3 +25,14 @@ With both services running, open http://localhost:3000/auth and create a synthet
 | SQLite version issue | Stop the server and back up the disposable database together with its private files. On a synthetic copy only, alembic downgrade base drops Core links and revisions but retains legacy rows. Restore the backup to recover history. |
 
 The original tracked apps/api/forgemind.db is outside this workflow. The owner should preserve a private backup and handle index removal separately. Ignoring a path does not remove past Git history.
+
+
+## Sprint 2 additions
+
+* Open **RC selection**. Expand Synthetic ideal parts to append a resistor or replace C. Edit the comma-separated list to remove a candidate. The topology stays fixed. Tolerances do not change with the selector.
+* **Unloaded divider** uses two series resistors from source to return. Inspect the tap voltage, current and power. No dynamic trace exists for this DC calculation.
+* **Damped oscillator** and **Simple pendulum** plot displacement or angle versus seconds. The oscillator compares final position against a matrix exponential. Pendulum period comes from zero crossings and is compared with the elliptic integral. These checks assess numerical agreement. With no design requirement, the design status remains not evaluated.
+* **RayneOps Gateway** is optional. Use synthetic RC or enclosure text only. Extract draft fills the form. Check against form compares an independently returned draft with the form. Review the highlighted units, defaults and assumptions, then tick approval. After edits, request a fresh check or deliberately choose Offline form and accept the manual form. Draft generation cannot run a worker.
+* Each new run is saved under a revision. Select a history entry to inspect the previous diagram and numbers. ZIP replay uses the archived solver identifier. The two original archives always replay through the scalar implementation.
+
+See [Sprint 2](SPRINT_2.md) for configuration, timing and verification details.

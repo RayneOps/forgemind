@@ -1,5 +1,9 @@
 # ForgeMind | Local sensor lab
 
+## Sprint 2
+
+[Run the lab, compare solver timings and configure the optional local gateway](docs/SPRINT_2.md). The default is offline. The divider, damped oscillator and pendulum are development examples awaiting human review. The prior sensor demonstration remains in docs/demo.
+
 ## One minute with the services running
 
 Open http://localhost:3000/auth, create a synthetic account and enter Classroom sensor. Choose **Start Project**. On **Core** review the offline enclosure, Generate and test, rotate the STL and download both files. Change length to 90 and run again. Select RC, run, then change only the voltage limits to 3.15 and 3.17 and rerun. Open the earlier revision to see its evidence.

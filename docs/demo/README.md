@@ -12,7 +12,7 @@ New-Item -ItemType Directory -Path $demo
 $env:DATABASE_URL = "sqlite:///" + ($demo.Replace("\","/")) + "/demo.sqlite"
 $env:CORE_STORE = Join-Path $demo "private"
 $env:SECRET_KEY = python -c "import secrets;print(secrets.token_hex(32))"
-$env:CORE_SECONDS = "150"
+$env:CORE_SECONDS = "30"
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r apps/api/requirements.txt
@@ -32,7 +32,7 @@ npm.cmd run start -- -H 127.0.0.1
 
 If port 3000 is occupied, use a separate terminal with CORE_BROWSER_TEST set to 1 before starting the API and pass -p 3127 to Next. Open http://127.0.0.1:3127/auth. The browser harness uses this alternative automatically.
 
-Use [the walkthrough](../START_HERE.md). Stop with Ctrl+C. For restart rerun only uvicorn in the same terminal. The demo override gives cold native imports 150 seconds. Default is 30, RSS ceiling 512 MiB. Never point DATABASE_URL at the tracked database.
+Use [the walkthrough](../START_HERE.md). Stop with Ctrl+C. For restart rerun only uvicorn in the same terminal. The original recovery capture used 150 seconds. Current checks retain the 30-second target, RSS ceiling 512 MiB. Never point DATABASE_URL at the tracked database.
 
 For automated reproduction stop both servers first. From the root in the activated environment
 
@@ -40,7 +40,7 @@ For automated reproduction stop both servers first. From the root in the activat
 python -m pip install -r apps/api/requirements-test.txt
 python -m playwright install chromium
 $env:PYTHONUTF8 = "1"
-$env:CORE_SECONDS = "150"
+$env:CORE_SECONDS = "30"
 python -m pytest tests/engineering -s -q --basetemp="$env:TEMP/forge-test-$([guid]::NewGuid())"
 python -u tests/browser_demo.py
 Set-Location apps/api

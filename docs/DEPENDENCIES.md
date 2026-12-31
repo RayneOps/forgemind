@@ -14,3 +14,6 @@ Python 3.14.3 on Windows, Node 24.14.1. Direct recovery pins in apps/api/require
 | [NumPy](https://numpy.org/) and [SciPy](https://scipy.org/) | 2.5.4 and 1.18.1 | BSD-3-Clause plus binary component notices | Existing numerical stack. Recheck tolerances after upgrades. Block numerical verdict if unavailable. |
 
 No Pint package was installed. The development card only accepts a small alias set and stores the conversion scales. A general-purpose units layer is pending.
+
+
+Sprint 2 reuses the pinned [HTTPX](https://www.python-httpx.org/) 0.28.1 synchronous client for the opt-in local gateway (BSD-3-Clause, preserve attribution and terms). No new install or lockfile change. Transport errors require explicit offline selection. NumPy and SciPy also supply vector integration, matrix exponentials and the complete elliptic integral. Gateway credentials stay in server environment variables.

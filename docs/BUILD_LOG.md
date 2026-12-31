@@ -34,3 +34,8 @@ python -c "from app.core.contracts import PRESETS;from app.core.geometry import 
 Observed 24,232 mm³, 86 × 46 × 28 mm clearance and closed 28-triangle STL. The captured narrow screenshot shows the failed verdict before its plot arrived. Added a table wait and extra automated downloads to the harness after this run. Syntax checked with python -m compileall -q tests apps/api/app/core. Those harness refinements have not had another full browser run. The original production build preceded the last legacy CAD wording and whitespace edits. git diff --check passed excluding the owner database.
 
 Remaining work includes full free-form provider integration, formal unit library and provenance, independent card review, normalized evidence constraints, hard OS isolation, distributed recovery and cancellation testing, a clean dependency install and pilot. No outreach, deployment or submission.
+
+
+## 31 December 2026 · Sprint 2
+
+[Owner log and verification commands](SPRINT_2.md) cover the unchanged baseline, RC performance, gateway contract, development models, failed cold CAD jobs and the direct OCCT recovery. Browser evidence now uses a disposable output directory. The archived demo is retained.
