@@ -5,6 +5,8 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.config import settings
 from app.database import init_db
+from app.routers import core
+from app.core.dispatch import recover
 from app.routers import auth, projects, engineering, agents
 
 app = FastAPI(
@@ -24,6 +26,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+app.include_router(core.router, prefix="/api")
 app.include_router(auth.router, prefix="/api")
 app.include_router(projects.router, prefix="/api")
 app.include_router(engineering.router, prefix="/api")
@@ -33,6 +36,7 @@ app.include_router(agents.router, prefix="/api")
 @app.on_event("startup")
 def startup():
     init_db()
+    recover()
 
 
 @app.get("/api/health")
