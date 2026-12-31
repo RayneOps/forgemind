@@ -1,8 +1,10 @@
-﻿import { request } from "./api";
+import { request } from "./api";
 export type Design = Record<string,string|number|number[]|string[]>;
-export type Revision = {id:string;design:Design;parent?:string;request:string;runs:string[]};
+export type Revision = {id:string;design:Design;parent?:string;mode?:string;request:string;runs:string[]};
 export type Case = {kOhm:number;case:number;V:number;trace:number[];outcome:string;error_V:number;reference_V:number;corner:number[]};
-export type Run = {id:string;status:string;verdict:string;numerical:string;physical:string;logs:string;closest?:number;selected?:number;checks?:Record<string,number|string>;files?:{format:string;sha256:string;size:number}[];cases?:Case[]};
+export type Card={source:string;url:string;limits:string;check:string;equation:string};
+export type Proposal={status:string;reason?:string;design?:Design;spans?:Record<string,string>;issued?:number;token?:string;conversions?:Record<string,string>;defaults?:string[]};
+export type Run = {series?:{time_s:number[];values:number[];unit:string};metrics?:Record<string,number>;verification?:{reference:number;error:number;tolerance:number;unit:string};solver_version?:string;id:string;status:string;verdict:string;numerical:string;physical:string;logs:string;closest?:number;selected?:number;checks?:Record<string,number|string>;files?:{format:string;sha256:string;size:number}[];cases?:Case[]};
 export function client(project:string){
  const base="/projects/"+project+"/core";
  return {

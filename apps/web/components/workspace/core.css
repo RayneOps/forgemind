@@ -1,4 +1,4 @@
-﻿.core{font-size:14px;line-height:1.6;overflow-wrap:anywhere;color:var(--text-primary)}
+.core{font-size:14px;line-height:1.6;overflow-wrap:anywhere;color:var(--text-primary)}
 .core h2{font-size:24px;font-weight:700}.core h3{font-weight:650;font-size:16px;margin:12px 0}
 .core small,.core a{color:#65cbda;letter-spacing:.04em}.core p{margin:8px 0;color:var(--text-secondary)}
 .core fieldset{min-width:0;border:none}.core button,.core input,.core textarea{padding:7px 10px;border:1px solid var(--border);border-radius:6px;background:var(--bg-secondary);color:inherit}
@@ -9,3 +9,10 @@
 .lab>*{padding:14px;border:1px solid var(--border);border-radius:10px;min-width:0}
 .core table{width:100%;font-size:12px;text-align:left;font-variant-numeric:tabular-nums}.core [role=alert]{color:#ffb881}.core input[aria-invalid=true]{border-color:#ffb881}
 @media(max-width:1150px){.core .lab{grid-template-columns:1fr}}
+
+.core input[type=checkbox]{display:inline;width:auto;accent-color:#73ddd5}
+.core select{background:var(--bg-secondary);color:inherit;padding:6px;margin:4px;border:1px solid var(--border)}
+.core summary{cursor:pointer}
+.core [aria-pressed=true]{text-decoration:underline;text-underline-offset:4px}
+.core table th,.core table td{padding:4px 2px}
+@media(max-width:580px){.core .lab{display:block}.core .lab>*{margin-bottom:10px}.core table{font-size:11px}}
