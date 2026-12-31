@@ -14,7 +14,7 @@ const DOMAIN_ICONS: Record<string, string> = {
 const TEMPLATES = [
   { id: "embedded_controller", title: "Embedded Controller", description: "Microcontroller firmware with GPIO, UART, and I2C", domain: "firmware", icon: "💾" },
   { id: "pcb_prototype", title: "PCB Prototype", description: "Low-voltage circuit with schematic and BOM", domain: "electronics", icon: "⚡" },
-  { id: "control_analysis", title: "Control System Analysis", description: "Transfer function, PID design, stability margins", domain: "control_systems", icon: "⚙️" },
+  { id: "control_analysis", title: "Control System Analysis", description: "Transfer function, PID inputs, step response", domain: "control_systems", icon: "⚙️" },
   { id: "mechanical_enclosure", title: "Mechanical Enclosure", description: "Parametric enclosure with STEP/STL export", domain: "mechanical", icon: "🔩" },
   { id: "indoor_robot", title: "Indoor Mobile Robot", description: "Differential-drive robot with kinematics analysis", domain: "mobile_robotics", icon: "🤖" },
   { id: "robotic_arm", title: "Robotic Arm Concept", description: "6-DOF manipulator FK/IK workspace analysis", domain: "robotic_arms", icon: "🦾" },

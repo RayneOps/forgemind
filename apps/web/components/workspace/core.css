@@ -1,0 +1,11 @@
+﻿.core{font-size:14px;line-height:1.6;overflow-wrap:anywhere;color:var(--text-primary)}
+.core h2{font-size:24px;font-weight:700}.core h3{font-weight:650;font-size:16px;margin:12px 0}
+.core small,.core a{color:#65cbda;letter-spacing:.04em}.core p{margin:8px 0;color:var(--text-secondary)}
+.core fieldset{min-width:0;border:none}.core button,.core input,.core textarea{padding:7px 10px;border:1px solid var(--border);border-radius:6px;background:var(--bg-secondary);color:inherit}
+.core button{margin:5px 6px 5px 0;cursor:pointer}.core button:hover,.core button[aria-pressed=true]{border-color:#68d6da}.core button:disabled{opacity:.6}
+.core .go{background:#73ddd5;color:#10222c;font-weight:bold}
+.core textarea{display:block;width:100%;resize:vertical}.core label{display:block;margin:6px 0}.core input{display:block;width:100%}
+.core .lab{display:grid;grid-template-columns:minmax(180px,1fr) minmax(240px,1.6fr) minmax(280px,1.4fr);gap:12px;margin-top:14px}
+.lab>*{padding:14px;border:1px solid var(--border);border-radius:10px;min-width:0}
+.core table{width:100%;font-size:12px;text-align:left;font-variant-numeric:tabular-nums}.core [role=alert]{color:#ffb881}.core input[aria-invalid=true]{border-color:#ffb881}
+@media(max-width:1150px){.core .lab{grid-template-columns:1fr}}

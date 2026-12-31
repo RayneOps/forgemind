@@ -10,7 +10,8 @@ import {
   type Project, type Artifact, type EngineeringJob, type Requirement, type AgentTask,
 } from "@/lib/api";
 
-type WorkspaceTab = "overview" | "control" | "firmware" | "electronics" | "cad" | "agents" | "artifacts" | "requirements";
+import Core from "@/components/workspace/Core";
+type WorkspaceTab = "core" | "overview" | "control" | "firmware" | "electronics" | "cad" | "agents" | "artifacts" | "requirements";
 
 const VERIFY_COLORS: Record<string, string> = {
   conceptual: "var(--text-muted)",
@@ -77,7 +78,7 @@ function ControlAnalysisTab({ projectId }: { projectId: string }) {
   return (
     <div style={{ padding: "20px", overflowY: "auto", height: "100%" }}>
       <h3 style={{ fontSize: "16px", fontWeight: 700, marginBottom: "4px" }}>Control System Analysis</h3>
-      <p style={{ color: "var(--text-muted)", fontSize: "12px", marginBottom: "20px" }}>Real analysis via scipy.signal — transfer functions, PID design, step response, stability margins</p>
+      <p style={{ color: "var(--text-muted)", fontSize: "12px", marginBottom: "20px" }}>Real analysis via scipy.signal — transfer functions, PID design, step response. Gain and phase margins unavailable</p>
 
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "20px", marginBottom: "20px" }}>
         <div>
@@ -447,8 +448,6 @@ function ElectronicsTab({ projectId }: { projectId: string }) {
           <select className="eng-input" value={circuitType} onChange={e => setCircuitType(e.target.value)}>
             <option value="voltage_divider">Voltage Divider</option>
             <option value="resistor_network">Resistor Network</option>
-            <option value="rc_filter">RC Filter</option>
-            <option value="power_budget">Power Budget</option>
           </select>
         </div>
         <div>
@@ -506,7 +505,7 @@ function CADTab({ projectId }: { projectId: string }) {
       const j = await generateCAD(projectId, {
         geometry_type: geoType, units,
         parameters: params,
-        export_formats: ["step", "stl"],
+        export_formats: [],
       });
       setJob(j);
       let attempts = 0;
@@ -527,14 +526,14 @@ function CADTab({ projectId }: { projectId: string }) {
     <div style={{ padding: "20px", overflowY: "auto", height: "100%" }}>
       <h3 style={{ fontSize: "16px", fontWeight: 700, marginBottom: "4px" }}>CAD Generation</h3>
       <p style={{ color: "var(--text-muted)", fontSize: "12px", marginBottom: "20px" }}>
-        Parametric modeling via build123d — validated geometry, STEP/STL export
+        Analytical estimates only. Open Core for enclosure exports — no file downloads here
       </p>
 
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px", marginBottom: "16px" }}>
         <div>
           <label style={{ fontSize: "12px", color: "var(--text-secondary)", display: "block", marginBottom: "6px" }}>Geometry Type</label>
           <select className="eng-input" value={geoType} onChange={e => setGeoType(e.target.value)}>
-            {["box", "cylinder", "enclosure", "bracket"].map(g => <option key={g} value={g}>{g}</option>)}
+            {["box", "cylinder"].map(g => <option key={g} value={g}>{g}</option>)}
           </select>
         </div>
         <div>
@@ -756,7 +755,7 @@ function WorkspaceInner() {
   const [project, setProject] = useState<Project | null>(null);
   const [artifacts, setArtifacts] = useState<Artifact[]>([]);
   const [jobs, setJobs] = useState<EngineeringJob[]>([]);
-  const [activeTab, setActiveTab] = useState<WorkspaceTab>("overview");
+  const [activeTab, setActiveTab] = useState<WorkspaceTab>("core");
 
   const refresh = useCallback(() => {
     getProject(projectId).then(setProject).catch(() => router.push("/dashboard"));
@@ -767,11 +766,12 @@ function WorkspaceInner() {
   useEffect(() => { if (user) refresh(); }, [user, refresh]);
 
   const TABS: { id: WorkspaceTab; label: string; icon: string }[] = [
+    { id: "core", label: "Core", icon: "+" },
     { id: "overview", label: "Overview", icon: "⊞" },
     { id: "control", label: "Control", icon: "⚙" },
     { id: "firmware", label: "Firmware", icon: "💾" },
     { id: "electronics", label: "Electronics", icon: "⚡" },
-    { id: "cad", label: "CAD", icon: "🔩" },
+    { id: "cad", label: "Legacy CAD estimates", icon: "🔩" },
     { id: "agents", label: "AI Team", icon: "🤖" },
     { id: "artifacts", label: "Artifacts", icon: "📦" },
     { id: "requirements", label: "Requirements", icon: "📋" },
@@ -805,6 +805,7 @@ function WorkspaceInner() {
 
         {/* Tab content */}
         <div style={{ flex: 1, overflow: "hidden" }}>
+          {activeTab === "core" && <Core project={projectId} />}
           {activeTab === "overview" && project && (
             <div style={{ padding: "24px", overflowY: "auto", height: "100%" }}>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: "16px", marginBottom: "24px" }}>

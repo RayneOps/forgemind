@@ -7,7 +7,7 @@ function getToken(): string | null {
   return localStorage.getItem("forgemind_token");
 }
 
-async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
+export async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const token = getToken();
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
@@ -18,7 +18,7 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const res = await fetch(`${API_BASE}${path}`, { ...options, headers });
   if (!res.ok) {
     const err = await res.json().catch(() => ({ detail: res.statusText }));
-    throw new Error(err.detail || `HTTP ${res.status}`);
+    throw new Error(Array.isArray(err.detail) ? err.detail.map((x:{loc:string[],msg:string})=>x.loc.join('.')+' '+x.msg).join(', ') : err.detail || `HTTP ${res.status}`);
   }
   if (res.status === 204) return undefined as T;
   return res.json();
