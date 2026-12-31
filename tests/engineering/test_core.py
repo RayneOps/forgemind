@@ -79,11 +79,15 @@ def test_provider_double_only_accepts_confirmed_constraints():
     from app.core.proposal import corroborate
     d=PRESETS[1]
     data=d.model_dump()
-    draft=dict(status="draft",design=data,source_id="request",spans={k:"input" for k in data})
-    assert corroborate("input",d,lambda *_:json.dumps(draft)).status=="draft"
+    spans=dict(Vs="5 V step",V0="initially 0 V",C="10 µF",R="10, 12, 15 or 18 kΩ",
+               tolerance_R="1% resistance",tolerance_C="5% capacitance",at_ms="at 150 ms",
+               duration_ms="simulate for 600 ms",lower_V="3.00–3.30 V",upper_V="3.00–3.30 V")
+    request="; ".join(dict.fromkeys(spans.values()))
+    draft=dict(status="draft",design=data,source_id="request",spans=spans)
+    assert corroborate(request,d,lambda *_:json.dumps(draft)).status=="draft"
     for bad in ["{",json.dumps(draft)+" code",json.dumps(draft|dict(output=1)),
                 json.dumps(draft|dict(source_id="invented")),json.dumps(draft|dict(design=data|dict(lower_V=2)))]:
-        assert corroborate("input",d,lambda *_:bad).status=="needs clarification"
+        assert corroborate(request,d,lambda *_:bad).status=="needs clarification"
 
 def test_corner_predictions_ranking_and_equal_time_constants():
     from app.core.charge import solve,evaluate

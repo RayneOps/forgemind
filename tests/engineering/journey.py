@@ -20,6 +20,50 @@ with TestClient(app) as c:
     pid=c.post("/api/projects",json=dict(title="Sensor")).json()["id"]
     base=f"/api/projects/{pid}/core"
     models=c.get(base+"/models").json()
+    from unittest.mock import patch
+    import json
+    from app.core import dispatch
+    from test_gateway import fixture
+    text, draft = fixture()
+    proposal = dict(request=text,mode="gateway")
+    with patch("app.routers.core.Gateway.__call__",return_value=json.dumps(draft)):
+        assert c.post(base+"/proposals",headers=other,json=proposal).status_code==404
+        assert c.post(base+"/proposals",json=proposal|{"reviewed":draft["design"]|dict(C=12)}).json()["status"]=="needs clarification"
+        response=c.post(base+"/proposals",json=proposal).json()
+    assert response["status"]=="draft" and c.get(base+"/revisions").json()==[]
+    accepted=proposal|{k:response[k] for k in ("spans","design","issued","token")}|dict(approved=True)
+    assert c.post(base+"/revisions",json=accepted|dict(approved=False)).status_code==409
+    assert c.post(base+"/revisions",json=accepted|dict(design=draft["design"]|dict(C=12))).status_code==409
+    alt=c.post("/api/projects",json=dict(title="Another")).json()["id"]
+    assert c.post(f"/api/projects/{alt}/core/revisions",json=accepted).status_code==409
+    assert c.post(base+"/revisions",json=accepted).is_success
+    assert c.post(base+"/revisions",json=accepted).status_code==409
+
+    # Hold the queue so cancellation and idempotent re-dispatch are deterministic.
+    request=dict(design=models["presets"][2],request=models["examples"][2])
+    test_rev=c.post(base+"/revisions",json=request).json()["id"]
+    test_url=base+"/revisions/"+test_rev+"/runs"
+    with patch("app.routers.core.dispatch",lambda _:None):
+        held=c.post(test_url,json={"key":"hold"}).json()["id"]
+        assert c.post(test_url,json={"key":"another"}).status_code==429
+        cancel_url=base+"/runs/"+held+"/cancel"
+        assert c.post(cancel_url,headers=other).status_code==404
+        assert c.post(cancel_url).json()["status"]=="cancelled"
+    dispatch.dispatch(held)
+    assert c.get(base+"/runs/"+held).json()["verdict"]=="not evaluated"
+    execute=dispatch.execute
+    attempts=[]
+    def transient(*args):
+        attempts.append(1)
+        if len(attempts)==1:
+            raise BlockingIOError("synthetic busy")
+        return execute(*args)
+    with patch.object(dispatch,"execute",transient):
+        retried=c.post(test_url,json={"key":"retry"}).json()["id"]
+    retry_result=c.get(base+"/runs/"+retried).json()
+    assert retry_result["status"]=="completed" and retry_result["attempts"]==2
+    assert len(retry_result["files"])==1 and c.post(test_url,json={"key":"retry"}).json()["id"]==retried
+    print("Project-bound draft, stale approval, cancellation and transient retry passed",flush=True)
     history=[]
     for index,change in [(0,{}),(0,dict(length=90)),(1,{}),(1,dict(lower_V=3.15,upper_V=3.17))]:
         frozen=dict(design=models["presets"][index]|change,request=models["examples"][index],parent=history[-1] if change else None)

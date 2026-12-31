@@ -5,11 +5,15 @@ from playwright.sync_api import sync_playwright,expect
 
 root=Path(__file__).resolve().parents[1]
 api=root/"apps/api"
-out=root/"docs/demo"
+out=Path(tempfile.mkdtemp(prefix="forge-browser-"))
+print("Browser evidence directory",out,flush=True)
 out.mkdir(parents=True,exist_ok=True)
 tmp=Path(tempfile.mkdtemp(prefix="sensor-"))
 env=os.environ|dict(CORE_BROWSER_TEST="1",DATABASE_URL="sqlite:///"+tmp.as_posix()+"/demo.sqlite",CORE_STORE=str(tmp/"private"),
     SECRET_KEY=uuid.uuid4().hex,PYTHONUTF8="1")
+for key in ("RAYNEOPS_AI_BASE_URL","RAYNEOPS_AI_API_KEY","RAYNEOPS_AI_CHAT_MODEL"):
+    env.pop(key,None)
+
 def start(cmd,cwd,url):
     proc=subprocess.Popen(cmd,cwd=cwd,env=env)
     try:
@@ -101,6 +105,25 @@ def run(page):
         (out/name).write_bytes((tmp/name).read_bytes())
     (out/"example.zip").write_bytes(archive.read_bytes())
     (out/"run.json").write_text(json.dumps(dict(downloads=manifest,environment=version,seconds=env.get("CORE_SECONDS","30"),memory=env.get("CORE_MIB","512")),indent=2),encoding="utf8")
+    for title,metric,slug in [("Unloaded divider","output_V","divider"),
+                              ("Damped oscillator","final_m","oscillator"),
+                              ("Simple pendulum","period_s","pendulum")]:
+        button(title).click()
+        button("Generate and test").click()
+        expect(area).to_contain_text(metric,timeout=60000)
+        expect(area).to_contain_text("Checks · passed")
+        expect(area).to_contain_text("Design · not evaluated")
+        area.screenshot(path=out/(slug+".png"))
+        archive=download("zip",slug)
+        subprocess.run([sys.executable,"-m","app.core.replay",str(archive)],cwd=api,env=env,check=True)
+    button("RC selection").click()
+    button("RayneOps Gateway").click()
+    expect(button("Generate and test")).to_be_disabled()
+    button("Extract draft").click()
+    expect(area.get_by_role("alert")).to_contain_text("unavailable",timeout=15000)
+    button("Offline form").click()
+    button("Use reviewed form only").click()
+    expect(button("Generate and test")).to_be_enabled()
     print("Browser journey passed",flush=True)
 
 if __name__=="__main__":
