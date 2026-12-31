@@ -1,36 +1,80 @@
-﻿"""Build through the top and verify the persisted interchange files."""
+"""Open CASCADE directly avoids importing the entire interactive CAD stack per job."""
 from collections import Counter
 from pathlib import Path
 import math
 import struct
 from .contracts import Enclosure
 
-def build(d: Enclosure, folder: Path):
-    import build123d as b
-    align=(b.Align.CENTER,b.Align.CENTER,b.Align.MIN)
-    shell=b.Box(d.length,d.width,d.height,align=align)
-    cavity=b.Box(d.length-2*d.wall,d.width-2*d.wall,d.height,align=align)
-    part=shell-b.Pos(0,0,d.floor)*cavity
-    check(part,d)
-    if not b.export_step(part,folder/"part.step") or not b.export_stl(part,folder/"part.stl"):
-        raise ValueError("Export failed")
 
-def check(part,d: Enclosure):
-    import build123d as b
+def box(length: float, width: float, height: float, bottom: float):
+    from OCP.BRepPrimAPI import BRepPrimAPI_MakeBox
+    from OCP.gp import gp_Pnt
+    return BRepPrimAPI_MakeBox(gp_Pnt(-length/2, -width/2, bottom), length, width, height).Shape()
+
+
+def build(d: Enclosure, folder: Path) -> None:
+    from OCP.BRepAlgoAPI import BRepAlgoAPI_Cut
+    from OCP.BRepMesh import BRepMesh_IncrementalMesh
+    from OCP.STEPControl import STEPControl_Writer, STEPControl_AsIs
+    from OCP.IFSelect import IFSelect_RetDone
+    from OCP.StlAPI import StlAPI_Writer
+
+    outer = box(d.length,d.width,d.height,0)
+    cutter = box(d.length-2*d.wall,d.width-2*d.wall,d.height,d.floor)
+    part = BRepAlgoAPI_Cut(outer,cutter).Shape()
+    check(part,d)
+    writer = STEPControl_Writer()
+    if writer.Transfer(part,STEPControl_AsIs)!=IFSelect_RetDone or writer.Write(str(folder/"part.step"))!=IFSelect_RetDone:
+        raise ValueError("STEP export failed")
+    BRepMesh_IncrementalMesh(part,0.01)
+    stl = StlAPI_Writer()
+    stl.ASCIIMode = False
+    if not stl.Write(part,str(folder/"part.stl")):
+        raise ValueError("STL export failed")
+
+
+def volume(shape) -> float:
+    from OCP.BRepGProp import BRepGProp
+    from OCP.GProp import GProp_GProps
+    props = GProp_GProps()
+    BRepGProp.VolumeProperties_s(shape,props)
+    return props.Mass()
+
+
+def check(part,d: Enclosure) -> dict:
+    from OCP.Bnd import Bnd_Box
+    from OCP.BRepAlgoAPI import BRepAlgoAPI_Common
+    from OCP.BRepBndLib import BRepBndLib
+    from OCP.BRepCheck import BRepCheck_Analyzer
+    from OCP.BRepClass3d import BRepClass3d_SolidClassifier
+    from OCP.TopAbs import TopAbs_IN,TopAbs_OUT,TopAbs_SOLID
+    from OCP.TopExp import TopExp_Explorer
+    from OCP.gp import gp_Pnt
+    solids = TopExp_Explorer(part,TopAbs_SOLID)
+    if not solids.More() or not BRepCheck_Analyzer(part).IsValid():
+        raise ValueError("Invalid solid")
+    solid = solids.Current()
+    solids.Next()
+    if solids.More():
+        raise ValueError("Expected one solid")
     l,w,h=d.length,d.width,d.height
     x,y,z=l-2*d.wall,w-2*d.wall,h-d.floor
     expected=l*w*h-x*y*z
-    bounds=list(part.bounding_box().size)
-    # A full cavity probe checks clearance, including the mouth.
-    probe=b.Pos(0,0,h-z/2)*b.Box(x,y,z)
-    if (len(part.solids())!=1 or not part.is_valid or
-        any(abs(a-b)>.01 for a,b in zip(bounds,[l,w,h])) or
-        abs(part.volume-expected)>expected*.001 or
-        not part.is_inside((0,0,d.floor/2)) or part.is_inside((0,0,h-z/2)) or
-        (probe-part).volume < x*y*z*.999999):
+    bounds_box = Bnd_Box()
+    BRepBndLib.AddOptimal_s(solid,bounds_box)
+    lo, hi = bounds_box.CornerMin(), bounds_box.CornerMax()
+    bounds = [hi.Coord(i)-lo.Coord(i) for i in range(1,4)]
+    probe=box(x,y,z,d.floor)
+    mass=volume(solid)
+    def at(level: float):
+        return BRepClass3d_SolidClassifier(solid,gp_Pnt(0,0,level),1e-7).State()
+    if (any(abs(a-b)>.01 for a,b in zip(bounds,[l,w,h])) or
+        abs(mass-expected)>expected*.001 or at(d.floor/2)!=TopAbs_IN or
+        at(h-z/2)!=TopAbs_OUT or volume(BRepAlgoAPI_Common(probe,solid).Shape())>x*y*z*1e-6):
         raise ValueError("Solid, bounds, volume or clearance failed")
-    return dict(bounds_mm=bounds,cavity_mm=[x,y,z],volume_mm3=part.volume,expected_mm3=expected,
+    return dict(bounds_mm=bounds,cavity_mm=[x,y,z],volume_mm3=mass,expected_mm3=expected,
                 solid_count=1,floor_material=True,cavity_clear=True)
+
 
 def mesh(data: bytes,d: Enclosure):
     count=struct.unpack_from("<I",data,80)[0]
@@ -52,6 +96,10 @@ def mesh(data: bytes,d: Enclosure):
         raise ValueError("Open mesh or incorrect dimensions")
     return dict(triangles=count,closed=True,mesh_mm=bounds)
 
-def reopen(d: Enclosure,step: Path,stl: Path):
-    import build123d as b
-    return check(b.import_step(step),d) | mesh(stl.read_bytes(),d)
+def reopen(d: Enclosure, step: Path, stl: Path) -> dict:
+    from OCP.STEPControl import STEPControl_Reader
+    from OCP.IFSelect import IFSelect_RetDone
+    reader = STEPControl_Reader()
+    if reader.ReadFile(str(step))!=IFSelect_RetDone or not reader.TransferRoots():
+        raise ValueError("Invalid STEP")
+    return check(reader.OneShape(),d) | mesh(stl.read_bytes(),d)
