@@ -9,7 +9,7 @@ class Settings:
     PRODUCT_TAGLINE: str = os.getenv("PRODUCT_TAGLINE", "AI-Native Engineering Workstation")
 
     # Database
-    DATABASE_URL: str = os.getenv("DATABASE_URL", f"sqlite:///{BASE_DIR}/forgemind.db")
+    DATABASE_URL: str = os.getenv("DATABASE_URL", f"sqlite:///{BASE_DIR}/development.db")
 
     # Auth
     SECRET_KEY: str = os.getenv("SECRET_KEY", "dev-secret-change-in-production-32chars!")
@@ -34,7 +34,7 @@ class Settings:
     SANDBOX_TEMP_DIR: Path = BASE_DIR / "sandbox_tmp"
 
     # CORS
-    ALLOWED_ORIGINS: list = ["http://localhost:3000", "http://127.0.0.1:3000"]
+    ALLOWED_ORIGINS: list = ["http://localhost:3000", "http://127.0.0.1:3000"] + (["http://127.0.0.1:3127"] if os.getenv("CORE_BROWSER_TEST") == "1" else [])
 
 settings = Settings()
 

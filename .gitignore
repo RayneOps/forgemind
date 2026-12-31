@@ -9,4 +9,12 @@ __pycache__/
 venv/
 *.pyc
 dist/
+*.db
+*.sqlite
+*.sqlite3
+.claude/
+*.webm
+*.mp4
+*.tsbuildinfo
+.local-demo/
 build/
