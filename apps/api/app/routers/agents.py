@@ -83,6 +83,7 @@ def create_engineering_plan(
     background_tasks.add_task(
         _run_orchestration,
         coordinator_task.id,
+        current_user.id,
         project_id,
         req.objective,
         req.domain_hints,
@@ -137,6 +138,7 @@ def list_tasks(
     db.query(models.Project).filter(
         models.Project.id == project_id,
         models.Project.owner_id == current_user.id,
+        models.Project.is_deleted == False,
     ).first() or (_ for _ in ()).throw(HTTPException(status_code=404, detail="Project not found"))
 
     tasks = db.query(models.AgentTask).filter(
@@ -158,21 +160,22 @@ def get_task(
     project = db.query(models.Project).filter(
         models.Project.id == task.project_id,
         models.Project.owner_id == current_user.id,
+        models.Project.is_deleted == False,
     ).first()
     if not project:
-        raise HTTPException(status_code=403, detail="Not authorized")
+        raise HTTPException(status_code=404, detail="Task not found")
     d = _task_to_dict(task)
     d["children"] = [_task_to_dict(c) for c in task.children]
     return d
 
 
-def _run_orchestration(task_id: str, project_id: str, objective: str, domain_hints: list, project_context: dict):
+def _run_orchestration(task_id: str, owner_id: str, project_id: str, objective: str, domain_hints: list, project_context: dict):
     """Run the engineering coordinator in background."""
     from app.database import SessionLocal
     db = SessionLocal()
     try:
         task = db.query(models.AgentTask).filter(models.AgentTask.id == task_id).first()
-        if not task:
+        if not task or task.project_id != project_id or not db.query(models.Project).filter_by(id=project_id,owner_id=owner_id,is_deleted=False).first():
             return
         task.status = "in_progress"
         db.commit()
@@ -180,7 +183,7 @@ def _run_orchestration(task_id: str, project_id: str, objective: str, domain_hin
         orchestrator = EngineeringOrchestrator(db, project_id, task_id)
         result = orchestrator.plan(objective, domain_hints, project_context)
 
-        task.status = "completed"
+        task.status = "planned"
         task.outputs_json = result
         task.reasoning = result.get("reasoning", "")
         db.commit()

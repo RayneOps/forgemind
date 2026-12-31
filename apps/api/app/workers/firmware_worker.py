@@ -46,23 +46,16 @@ def compile_firmware(inputs: dict) -> dict:
 
     # Board validation
     board_info = SUPPORTED_BOARDS.get(board)
-    board_available = board_info is not None
+    if not board_info or language not in ("c","cpp"):
+        return {"success":False,"error":"Unsupported target or language","board":board}
+    compiler_cmd=board_info["compiler"].replace("gcc","g++" if language=="cpp" else "gcc")
+    board_available=bool(shutil.which(compiler_cmd))
+    cross_compiler_note=None
+    triple=subprocess.run([compiler_cmd,"-dumpmachine"],capture_output=True,text=True,timeout=5).stdout.strip() if board_available else ""
+    if not triple or (board!="generic" and not triple.startswith(board_info["arch"])):
+        reason=f"Unavailable: {compiler_cmd} for {board}"
+        return dict(success=False,board=board,error=reason,logs=reason,tool=compiler_cmd,target_triple=triple,verification_state="unavailable")
 
-    # Check if cross-compiler is available for non-generic boards
-    compiler_cmd = "gcc" if language == "c" else "g++"
-    if board != "generic" and board_info:
-        cross_compiler = board_info["compiler"]
-        if language == "cpp":
-            cross_compiler = cross_compiler.replace("-gcc", "-g++")
-        # Fall back to native gcc if cross-compiler not available
-        if not shutil.which(cross_compiler):
-            compiler_cmd = "gcc" if language == "c" else "g++"
-            cross_compiler_note = f"Cross-compiler '{cross_compiler}' not found; using native GCC for syntax check"
-        else:
-            compiler_cmd = cross_compiler
-            cross_compiler_note = None
-    else:
-        cross_compiler_note = None
 
     # Generate source code if not provided
     if user_source:
@@ -116,7 +109,7 @@ def compile_firmware(inputs: dict) -> dict:
         result = {
             "success": success,
             "verification_state": "compilation_verified" if success else "conceptual",
-            "tool": compiler_cmd,
+            "tool": compiler_cmd, "target_triple": triple,
             "tool_version": _get_compiler_version(compiler_cmd),
             "language": language,
             "board": board,

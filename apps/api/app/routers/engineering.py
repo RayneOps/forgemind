@@ -80,6 +80,7 @@ def analyze_control_system(
     db.commit()
     db.refresh(job)
     background_tasks.add_task(_run_job, job.id, "control_analysis", spec.model_dump(), project_id, current_user.id)
+    _check_project(db,job.project_id,current_user.id)
     return _job_to_dict(job)
 
 
@@ -114,6 +115,7 @@ def compile_firmware(
     db.commit()
     db.refresh(job)
     background_tasks.add_task(_run_job, job.id, "firmware_compile", spec.model_dump(), project_id, current_user.id)
+    _check_project(db,job.project_id,current_user.id)
     return _job_to_dict(job)
 
 
@@ -147,6 +149,7 @@ def analyze_circuit(
     db.commit()
     db.refresh(job)
     background_tasks.add_task(_run_job, job.id, "circuit_analysis", spec.model_dump(), project_id, current_user.id)
+    _check_project(db,job.project_id,current_user.id)
     return _job_to_dict(job)
 
 
@@ -180,6 +183,7 @@ def generate_cad(
     db.commit()
     db.refresh(job)
     background_tasks.add_task(_run_job, job.id, "cad_generate", spec.model_dump(), project_id, current_user.id)
+    _check_project(db,job.project_id,current_user.id)
     return _job_to_dict(job)
 
 
@@ -211,6 +215,7 @@ def get_job(
     ).first()
     if not job:
         raise HTTPException(status_code=404, detail="Job not found")
+    _check_project(db,job.project_id,current_user.id)
     return _job_to_dict(job)
 
 
@@ -233,8 +238,9 @@ def _run_job(job_id: str, operation: str, inputs: dict, project_id: str, user_id
     db = SessionLocal()
     try:
         job = db.query(models.EngineeringJob).filter(models.EngineeringJob.id == job_id).first()
-        if not job:
+        if not job or job.owner_id != user_id or job.project_id != project_id:
             return
+        _check_project(db, project_id, user_id)
         job.status = "running"
         job.started_at = datetime.now(timezone.utc)
         db.commit()
@@ -266,9 +272,11 @@ def _run_job(job_id: str, operation: str, inputs: dict, project_id: str, user_id
                     verification_state=result.get("verification_state", "calculated"),
                 )
                 db.add(artifact)
+                db.flush()
                 job.artifact_id = artifact.id
             else:
                 job.status = "failed"
+                job.outputs_json = result
                 job.error_message = result.get("error", "Unknown error")
                 job.logs = result.get("logs", "")
 

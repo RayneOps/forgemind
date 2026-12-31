@@ -1,26 +1,14 @@
-"""
-CAD worker — parametric modeling via build123d (if available on Python 3.14).
-
-Status: EXPERIMENTAL — build123d Python 3.14 compatibility unconfirmed.
-The parametric spec and mass properties are always returned regardless.
-File export (STEP/STL) is attempted only when build123d is importable.
-
-This worker NEVER fabricates geometry validation results.
-"""
+"""Legacy analytical estimates. Persistent exports use Core geometry."""
 import math
-import importlib.util
 from typing import Any
-
-
-def _build123d_available() -> bool:
-    return importlib.util.find_spec("build123d") is not None
 
 
 def generate_part(inputs: dict) -> dict:
     geometry_type = inputs.get("geometry_type", "box")
     units = inputs.get("units", "mm")
     params = inputs.get("parameters", {})
-    export_formats = inputs.get("export_formats", [])
+    if inputs.get("export_formats"):
+        return {"success":False,"error":"Use Core for persistent enclosure exports"}
 
     # Input validation
     validation = _validate_inputs(geometry_type, params, units)
@@ -44,27 +32,7 @@ def generate_part(inputs: dict) -> dict:
         "exported_files": {},
     }
 
-    # Attempt build123d if available
-    if _build123d_available():
-        try:
-            b123d_result = _build123d_generate(geometry_type, params, units, export_formats)
-            result.update(b123d_result)
-            result["tool"] = "build123d"
-            result["verification_state"] = "geometry_validated"
-        except Exception as e:
-            result["limitations"].append(f"build123d geometry generation failed: {e}")
-            result["limitations"].append("Returning analytical properties only")
-    else:
-        result["limitations"].append(
-            "build123d not available on this Python installation (Python 3.14 compatibility under evaluation)"
-        )
-        result["limitations"].append(
-            "STEP/STL export unavailable until build123d is confirmed compatible"
-        )
-        result["limitations"].append(
-            "Parametric specification and analytical properties are stored and verifiable"
-        )
-
+    result["limitations"].append("Estimates only. Use Core for checked STEP and STL.")
     return result
 
 
@@ -82,7 +50,7 @@ def _validate_inputs(geometry_type: str, params: dict, units: str) -> dict:
         if key in params:
             val = params[key]
             try:
-                if float(val) <= 0:
+                if not math.isfinite(float(val)) or float(val) <= 0:
                     return {"valid": False, "error": f"Parameter '{key}' must be positive (got {val})"}
             except (TypeError, ValueError):
                 return {"valid": False, "error": f"Parameter '{key}' must be numeric"}
@@ -169,63 +137,3 @@ def _analytical_checks(geometry_type: str, params: dict) -> list:
         })
 
     return checks
-
-
-def _build123d_generate(geometry_type: str, params: dict, units: str, export_formats: list) -> dict:
-    """Attempt to generate geometry using build123d. Only called if importable."""
-    import build123d as bd
-    from pathlib import Path
-    import tempfile
-
-    with bd.BuildPart() as part:
-        if geometry_type == "box":
-            bd.Box(
-                float(params.get("width", 100)),
-                float(params.get("depth", 30)),
-                float(params.get("height", 50)),
-            )
-        elif geometry_type == "cylinder":
-            r = float(params.get("radius", params.get("diameter", 50) / 2.0))
-            h = float(params.get("height", 100))
-            bd.Cylinder(r, h)
-        elif geometry_type == "enclosure":
-            w = float(params.get("width", 100))
-            h = float(params.get("height", 50))
-            d = float(params.get("depth", 30))
-            t = float(params.get("wall_thickness", 2))
-            bd.Box(w, d, h)
-            bd.Box(w - 2*t, d - 2*t, h - t, mode=bd.Mode.SUBTRACT)
-
-    shape = part.part
-    exported = {}
-
-    with tempfile.TemporaryDirectory() as tmp:
-        if "step" in export_formats:
-            step_path = str(Path(tmp) / "model.step")
-            try:
-                import build123d as bd_exp
-                bd_exp.export_step(shape, step_path)
-                exported["step"] = "generated"
-            except Exception as e:
-                exported["step_error"] = str(e)
-        if "stl" in export_formats:
-            stl_path = str(Path(tmp) / "model.stl")
-            try:
-                import build123d as bd_exp
-                bd_exp.export_stl(shape, stl_path)
-                exported["stl"] = "generated"
-            except Exception as e:
-                exported["stl_error"] = str(e)
-
-    volume = None
-    if hasattr(shape, "volume"):
-        volume = round(shape.volume, 4)
-    elif hasattr(part, "part") and hasattr(part.part, "volume"):
-        volume = round(part.part.volume, 4)
-
-    return {
-        "build123d_success": True,
-        "exported_files": exported,
-        "volume_mm3": volume,
-        "is_valid_solid": shape.is_valid if hasattr(shape, "is_valid") else True,
-    }
