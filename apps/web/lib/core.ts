@@ -11,7 +11,7 @@ export function client(project:string){
   get:<T>(path:string)=>request<T>(base+path),
   post:<T>(path:string,data:unknown)=>request<T>(base+path,{method:"POST",body:JSON.stringify(data)}),
   file:async(id:string,format:string)=>{
-   const url=(process.env.NEXT_PUBLIC_API_URL||"http://localhost:8000/api")+base+"/runs/"+id+"/export?format="+format;
+   const url=(process.env.NEXT_PUBLIC_API_URL||"http://127.0.0.1:8000/api")+base+"/runs/"+id+"/export?format="+format;
    const res=await fetch(url,{headers:{Authorization:"Bearer "+localStorage.getItem("forgemind_token")}});
    if(!res.ok)throw Error("Missing or damaged "+format+" file. Run again.");
    return res.blob();

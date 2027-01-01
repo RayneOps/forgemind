@@ -1,7 +1,7 @@
 """Conservative corroboration of explicit physical quantities, independent of model output."""
 import math
 import re
-from .contracts import Charge, Enclosure, Design
+from .contracts import Charge, Enclosure, Divider, Design
 
 NUMBER = r"(?<![\w.])[-+]?(?:\d+(?:\.\d+)?|\.\d+)(?:[eE][+-]?\d+)?"
 SCALES = {
@@ -11,6 +11,7 @@ SCALES = {
     "mm":{"mm":1,"cm":10,"m":1000}, "fraction":{"%":.01},
 }
 LABELS = {
+    "supply_V":r"source|supply|input", "top_kohm":r"above|top|upper", "bottom_kohm":r"below|bottom|lower",
     "Vs":r"step|supply|source|\bVs\b|input|charge from",
     "V0":r"initial|start|\bV0\b|uncharged",
     "at_ms":r"\bat\b|sample|measure|after",
@@ -19,7 +20,7 @@ LABELS = {
     "tolerance_C":r"capacit|\bC\b",
     "wall":r"wall", "floor":r"floor|base",
 }
-UNITS = dict(Vs="V",V0="V",lower_V="V",upper_V="V",at_ms="ms",duration_ms="ms",
+UNITS = dict(supply_V='V',top_kohm='kΩ',bottom_kohm='kΩ',Vs="V",V0="V",lower_V="V",upper_V="V",at_ms="ms",duration_ms="ms",
              tolerance_R="fraction",tolerance_C="fraction",C="µF",R="kΩ")
 DEFAULTS = {"model_id","unit","formats","geometry","resistance_unit"}
 INJECTION = re.compile(r"ignore (?:all |previous |the )*instructions|system prompt|override|execute|verdict|<script|"+chr(96)*3+r"|__\w+__|import\s+\w+",re.I)
@@ -62,8 +63,10 @@ def check_span(request: str, span: str, key: str, design: Design) -> set[int]:
 
 
 def verify(request: str, design: Design, spans: dict[str,str]) -> dict[str,str]:
-    if INJECTION.search(request) or not isinstance(design,(Charge,Enclosure)):
+    if INJECTION.search(request) or not isinstance(design,(Charge,Enclosure,Divider)):
         raise ValueError("request")
+    if isinstance(design,Divider) and not re.search(r"\bunloaded\s+divider\b",request,re.I):
+        raise ValueError("Specify an unloaded divider")
     if isinstance(design,Enclosure) and (not re.search(r"open[- ]top",request,re.I)
             or re.search(r"closed[- ]top|with (?:a )?lid|\b(?:OBJ|DXF)\b",request,re.I)):
         raise ValueError("geometry")

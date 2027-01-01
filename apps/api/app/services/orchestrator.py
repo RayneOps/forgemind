@@ -12,7 +12,7 @@ from typing import Optional
 from sqlalchemy.orm import Session
 from app import models
 from app.domain_registry import DOMAIN_REGISTRY
-from app.config import settings
+
 
 SPECIALIST_REGISTRY = {
     "requirements": {
@@ -89,21 +89,14 @@ class EngineeringOrchestrator:
     def plan(self, objective: str, domain_hints: list, project_context: dict) -> dict:
         """
         Decompose engineering objective into tasks, select minimum specialist team.
-        Attempts AI planning if provider configured; falls back to rule-based.
+        Local planning only. No provider calls.
         """
         # Rule-based domain detection
         detected_domains = self._detect_domains(objective, domain_hints)
         selected_specialists = self._select_specialists(detected_domains)
         task_plan = self._build_task_plan(objective, detected_domains, selected_specialists)
 
-        # Attempt AI-enhanced planning if provider available
         ai_plan = None
-        if settings.OPENAI_API_KEY or settings.ANTHROPIC_API_KEY:
-            try:
-                ai_plan = self._ai_plan(objective, detected_domains, project_context)
-            except Exception as e:
-                ai_plan = {"error": str(e), "note": "Falling back to rule-based planning"}
-
         # Create subtasks in DB
         created_tasks = self._create_subtasks(task_plan)
 
@@ -112,9 +105,6 @@ class EngineeringOrchestrator:
             f"Selected specialists: {', '.join(selected_specialists)}. "
             f"Created {len(created_tasks)} tasks."
         )
-        if ai_plan and "error" not in ai_plan:
-            reasoning += f" AI-enhanced plan applied."
-
         return {
             "objective": objective,
             "detected_domains": detected_domains,
@@ -197,48 +187,3 @@ class EngineeringOrchestrator:
             created.append(task)
         self.db.commit()
         return created
-
-    def _ai_plan(self, objective: str, domains: list, context: dict) -> dict:
-        """Call AI provider for enhanced engineering plan. Returns structured result."""
-        system_prompt = """You are the Chief Engineering Coordinator for ForgeMind AI.
-Given an engineering objective, produce a structured engineering plan.
-Respond with JSON only. Format:
-{
-  "interpretation": "one sentence technical interpretation",
-  "key_requirements": ["req1", "req2"],
-  "key_constraints": ["constraint1"],
-  "suggested_approach": "brief approach description",
-  "risks": ["risk1"],
-  "missing_information": ["info needed"]
-}"""
-
-        user_prompt = f"Engineering objective: {objective}\nDetected domains: {', '.join(domains)}"
-        if context:
-            user_prompt += f"\nProject context: {json.dumps(context, default=str)[:500]}"
-
-        if settings.OPENAI_API_KEY:
-            from openai import OpenAI
-            client = OpenAI(api_key=settings.OPENAI_API_KEY)
-            response = client.chat.completions.create(
-                model=settings.DEFAULT_MODEL,
-                messages=[
-                    {"role": "system", "content": system_prompt},
-                    {"role": "user", "content": user_prompt},
-                ],
-                response_format={"type": "json_object"},
-                max_tokens=800,
-            )
-            return json.loads(response.choices[0].message.content)
-
-        elif settings.ANTHROPIC_API_KEY:
-            import anthropic
-            client = anthropic.Anthropic(api_key=settings.ANTHROPIC_API_KEY)
-            response = client.messages.create(
-                model="claude-sonnet-4-5",
-                max_tokens=800,
-                system=system_prompt,
-                messages=[{"role": "user", "content": user_prompt}],
-            )
-            return json.loads(response.content[0].text)
-
-        return {"note": "No AI provider configured — rule-based planning used"}

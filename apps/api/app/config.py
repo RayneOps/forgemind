@@ -34,7 +34,8 @@ class Settings:
     SANDBOX_TEMP_DIR: Path = BASE_DIR / "sandbox_tmp"
 
     # CORS
-    ALLOWED_ORIGINS: list = ["http://localhost:3000", "http://127.0.0.1:3000"] + (["http://127.0.0.1:3127"] if os.getenv("CORE_BROWSER_TEST") == "1" else [])
+    ALLOWED_ORIGINS: list = [url for url in ("http://localhost:3000", "http://127.0.0.1:3000")
+        if url in os.getenv("ALLOWED_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000").split(",")] + (["http://127.0.0.1:3127"] if os.getenv("CORE_BROWSER_TEST") == "1" else [])
 
 settings = Settings()
 

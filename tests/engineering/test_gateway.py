@@ -75,7 +75,7 @@ def test_real_loopback_transport_with_synthetic_response(local,monkeypatch):
             self.send_response(200)
             self.end_headers()
             self.wfile.write(json.dumps({"choices":[{"message":{"content":json.dumps(data)}}]}).encode())
-    with HTTPServer(("127.0.0.1",0),Handler) as server:
+    with HTTPServer(("127.0.0.1",int(__import__("os").getenv("MOCK_PORT","0"))),Handler) as server:
         thread=threading.Thread(target=server.serve_forever,daemon=True)
         thread.start()
         try:
@@ -109,3 +109,13 @@ def test_invalid_json_is_corrected_only_once_and_no_secret_in_log(local, caplog)
             Gateway(httpx.MockTransport(lambda _:httpx.Response(503)))("private fixture text", False)
     assert "draft id=" in caplog.text
     assert "private fixture text" not in caplog.text and "synthetic" not in caplog.text
+
+
+def test_supported_divider_requires_exact_roles():
+    text = "Unloaded divider with 5 V supply, 10 kΩ above and 10 kΩ below"
+    spans = dict(supply_V="5 V supply",top_kohm="10 kΩ above",bottom_kohm="10 kΩ below")
+    draft = dict(status="draft",design=PRESETS[2].model_dump(),source_id="request",spans=spans)
+    provider = lambda *_:json.dumps(draft)
+    assert isinstance(extract(text,provider),Draft)
+    spans["bottom_kohm"]="10 kΩ above"
+    assert isinstance(extract(text,provider),Clarification)
