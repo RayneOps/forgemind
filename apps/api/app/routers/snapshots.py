@@ -61,6 +61,15 @@ def index(ctx=Depends(scope)):
         templates={k:template(k) for k in ("sensor","divider","rc","blank")},gateway=availability())
 
 
+@router.post("/board/preview")
+def layout_preview(body:Assembly,auto:bool=False,ctx=Depends(scope)):
+    from app.core.pcb import inspect_board
+    try:
+        return inspect_board(body,auto)
+    except ValueError as exc:
+        raise HTTPException(422,str(exc)) from None
+
+
 @router.post("/validate")
 def validate(body: Assembly, ctx=Depends(scope)):
     return inspect(body)
@@ -172,6 +181,15 @@ def run(sid:str,body:Selection,tasks:BackgroundTasks,ctx=Depends(scope)):
     return dict(jobs=jobs)
 
 
+@router.post("/{sid}/drc")
+def drc(sid:str,ctx=Depends(scope)):
+    from app.core.kicad import check_board
+    a=Assembly.model_validate(find(ctx,sid).payload)
+    if not a.board:
+        raise HTTPException(422,"Save a board first")
+    return check_board(a)
+
+
 @router.get("/{sid}/export")
 def bundle(sid:str,ctx=Depends(scope)):
     summary = read(sid,ctx)
@@ -180,12 +198,43 @@ def bundle(sid:str,ctx=Depends(scope)):
     files = {"project.json":encode(summary),"parts.json":encode(summary["assembly"]["parts"]),
              "wiring.json":encode(summary["assembly"]["pins"]),"sources.json":encode(metadata("catalogue")),
              "catalogue.json":encode(CATALOGUE)}
+    accepted=Assembly.model_validate(summary["assembly"])
+    from app.core.handoff import materials,check_limits
+    from .bench import history as observations
+    files.update(materials(accepted))
+    files["bench/observations.json"]=encode(observations(sid,ctx))
+    files["system.json"]=encode(summary["system"])
+    files["requirements.json"]=encode({"target":accepted.target.model_dump() if accepted.target else None,
+        "board":summary["assembly"].get("board"),"thermal":summary["assembly"].get("thermal"),
+        "dc_band":summary["assembly"].get("dc_band"),"assumptions":SCOPE,"origins":summary["origins"]})
+    files["fit.json"]=encode(summary["checks"].get("fit",{"state":"unavailable"}))
+    if accepted.board:
+        from app.core.pcb import inspect_board
+        from app.core.kicad import board_file
+        files["board/layout.json"]=encode(inspect_board(accepted))
+        files["board/review.kicad_pcb"]=board_file(accepted)
     for name,check in summary["checks"].items():
         for item in check.get("files",[]):
             ext = item["format"]
             files[name+"/experiment."+ext] = download(check["job"],ext,ctx).body
-    files["manifest.json"] = encode(dict(schema_version="1.0",limitations=SCOPE,
+    from app.core.plots import approved,identity,plots
+    fabrication="blocked · missing verified footprint register, routing, current checks or KiCad 9 DRC"
+    if accepted.board and approved(accepted) and summary["system"]["state"]=="passed" and history(ctx).first().id==sid:
+        from app.core.kicad import check_board
+        if check_board(accepted)["state"]=="passed":
+            try:
+                files.update({"review-plots/"+name:body for name,body in plots(accepted).items()})
+                fabrication="review only · front SMD, no drills, independent CAM review required"
+            except ValueError:
+                fabrication="blocked · unsupported plot geometry"
+    expected=["board/layout.json","circuit/experiment.zip","enclosure/experiment.step","enclosure/experiment.stl"]
+    files["manifest.json"] = encode(dict(schema_version="2.0",limitations=SCOPE,revision=sid,
+        missing=[k for k in expected if k not in files],fabrication=fabrication,assembly_hash=identity(accepted),
         sha256={k:digest(v) for k,v in files.items()}))
+    try:
+        check_limits(files)
+    except ValueError:
+        raise HTTPException(413,"Package exceeds review limits") from None
     buf = io.BytesIO()
     with ZipFile(buf,"w",ZIP_DEFLATED) as archive:
         for name,data in files.items():
