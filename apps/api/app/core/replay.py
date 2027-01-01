@@ -82,6 +82,16 @@ def replay(path: str | Path) -> dict:
         design = validate(json.loads(z.read("design.json"))["design"])
         if isinstance(design, Charge):
             result = replay_charge(z, design, manifest)
+        elif design.model_id=="linear.v1":
+            from .linear import solve
+            result=solve(design)
+            saved=json.loads(z.read("linear.json"))
+            for name in ("metrics","nodes_V","current_A","power_W"):
+                for key,value in result[name].items():
+                    close(saved[name][key],value)
+            for prior,row in zip(saved["trace_ms_V"],result["trace_ms_V"],strict=True):
+                for x,y in zip(prior,row,strict=True):
+                    close(x,y)
         elif isinstance(design, Development):
             result = replay_development(z, design, manifest)
         else:

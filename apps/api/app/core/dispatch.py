@@ -132,7 +132,7 @@ def _dispatch(job_id: str):
                 storage_s=now-storage_start, runtime_s=now-start)
             if not owned(db,j) or not db.query(Job).filter_by(id=job_id,status="running").update(dict(
                     outputs_json=result|dict(files=files),artifact_id=files[0]["id"],status="completed",
-                    logs="Validated frozen input. "+("Saved, reopened STEP and checked binary STL." if "step" in paths else "Compared baseline, refined and analytical voltage." if "cases" in result else "Computed development model and checked independent reference."),
+                    logs="Validated frozen input. "+("Saved, reopened STEP and checked binary STL." if "step" in paths else "Compared baseline, refined and analytical voltage." if "cases" in result else "Nodal residual and power balance checked." if "nodes_V" in result else "Computed development model and checked independent reference."),
                     completed_at=datetime.now(timezone.utc))):
                 raise InterruptedError("Cancelled")
             run.active=None

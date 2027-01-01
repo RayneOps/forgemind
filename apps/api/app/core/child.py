@@ -31,6 +31,10 @@ if __name__=="__main__":
             result["settings_version"]="sharp_mm.v1"
             stages({"build":(),"persist":("build",),"reopen":("persist",)},
                 {"build":lambda:build(design,folder),"persist":persist,"reopen":verify},states)
+        elif design.model_id=="linear.v1":
+            from .linear import solve
+            result.update(solve(design))
+            states["nodal"]="completed"
         elif isinstance(design, Charge):
             from .charge import solve, SCALAR
             ready = time.perf_counter()

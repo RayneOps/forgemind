@@ -26,6 +26,9 @@ def table(rows):
     return buf.getvalue()
 
 def export(path,design,result,manifest):
+    if result.get("model_id")=="linear.v1":
+        return write_archive(path,{"design.json":design,"linear.json":result},manifest | {
+            k:result[k] for k in ("solver_version","settings_version","numerical","verdict")})
     if "model_id" in result:
         return export_development(path,design,result,manifest)
     checks=[]
