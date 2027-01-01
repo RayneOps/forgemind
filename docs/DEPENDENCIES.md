@@ -1,5 +1,10 @@
 # Local dependency record
 
+## Sprint 4
+
+The builder adds no production packages. HTTPX, Pydantic, SQLAlchemy, Alembic, Lucide and the existing browser test stack are reused. The browser fixture uses psutil to verify child process ownership before contacting a test listener.
+
+
 **Sprint 3**
 No new production packages. The editor uses browser SVG, existing React and Next.js (MIT), Lucide (ISC), Python standard library ZIP and existing SQLAlchemy and Alembic (MIT). Uvicorn standard includes dotenv support. See [setup](SPRINT_3.md).
 

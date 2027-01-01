@@ -1,5 +1,10 @@
 # Decisions · 30 December 2026
 
+## Sprint 4
+
+Keep one conversation per project using builder_turns. Store proposals separately from the canonical saved assembly. Resolve accepted actions on the server. Use a private per-tab editor draft keyed by user and project. Approval targets the saved parent explicitly and checks the submitted draft digest. Results use authenticated snapshot and job IDs.
+
+
 **Sprint 3**
 Reuse experiment revisions by physics signature. Keep the board check derived from reopened geometry. See [architecture](ARCHITECTURE.md).
 

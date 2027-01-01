@@ -1,5 +1,10 @@
 # Capability register · 31 December 2026
 
+## Sprint 4
+
+Conversation can build a supported sensor, shell, RC or divider, preview edits and run existing checks. Local language coverage is bounded. Solar conversion produces a requirements brief. No converter, transistor selection or MPPT implementation is verified.
+
+
 **Sprint 3**
 Connected checks support the synthetic board envelope, RC and unloaded divider. See [model limits](PHYSICS_LIBRARY.md).
 

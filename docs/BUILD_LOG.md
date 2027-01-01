@@ -1,5 +1,10 @@
 # Recovery log
 
+## Sprint 4
+
+Added conversation-first creation, inline results, explicit review, theme preference and a controlled multi-turn transport test. See [Sprint 4 evidence](sprint4/EVIDENCE.md).
+
+
 **Sprint 3**
 Added assembly history and the redesigned Studio. See [verification](sprint3/EVIDENCE.md).
 
@@ -43,3 +48,8 @@ Remaining work includes full free-form provider integration, formal unit library
 ## 31 December 2026 · Sprint 2
 
 [Owner log and verification commands](SPRINT_2.md) cover the unchanged baseline, RC performance, gateway contract, development models, failed cold CAD jobs and the direct OCCT recovery. Browser evidence now uses a disposable output directory. The archived demo is retained.
+
+
+### Sprint 4 verification record
+
+69 engineering tests passed along with standalone recovery and four isolated browser journeys. See [the evidence](sprint4/EVIDENCE.md) for timings, the CAD timeout and retry, and provider boundaries.

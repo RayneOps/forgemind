@@ -1,5 +1,10 @@
 # ForgeMind | Local sensor lab
 
+## Sprint 4
+
+[Sprint 4 builder setup](docs/SPRINT_4.md) · Sign in to describe a design, review changes and open the editable assembly. Light is the default.
+
+
 **Sprint 3**
 Start with [Sprint 3](docs/SPRINT_3.md) for the connected classroom sensor, setup, offline demo and tests.
 

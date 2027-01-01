@@ -1,5 +1,12 @@
 # Connected workspace
 
+## Sprint 4
+
+conversation_v1 adds builder_turns, grouped by the existing project. Each row contains owner, unique owner/send key, prompt, mode, parent, review state, validated operation plan and accepted revision link. Only pending edits contain a prospective assembly. Accepted changes use project_snapshots. Explicit sends create a project and turn together. Save flushes into the same database transaction as the existing job batch. Reloading only reads saved data. The results endpoint follows owned revision bindings, and reports the latest attempt for each binding.
+
+The dashboard sends /api/builder/turns with the saved parent, selected artifact and session draft digest. Review /preview recomputes the selected subset. Applying checks the current parent, expiry, digest and state, then queues affected checks. The original assembly, historical revision IDs and session draft remain recoverable. Another browser tab has separate unsaved drafts. A conflicting saved revision requires renewed review. Cancellation aborts the browser request and the server checks disconnects before writing. Started workers use the existing cancellation endpoint.
+
+
 Studio.tsx owns in-memory drafts and undo history. Inspector and Schematic edit the same typed Assembly. Explicit approval sends a PATCH to /api/projects/{project_id}/snapshots. The offline assistant first calls /proposals and presents a diff. Gateway extraction in standalone Experiments goes through /core/proposals and the server-only client described in [Gateway](AI_GATEWAY.md). No provider handles engineering calculations.
 
 assembly_v1 adds project_snapshots with UUID, project, parent, unique sequence and edit key per project, payload, field origins and bindings. A database transaction creates immutable snapshots and necessary design_revisions. A stale parent conflicts. Repeated identical edit keys return the saved record. Old projects start with an empty assembly and keep Core history in Experiments. Never downgrade a live workspace. Downgrade drops snapshot history and leaves previous tables. tests/engineering/connected.py exercises that operation on synthetic data only.

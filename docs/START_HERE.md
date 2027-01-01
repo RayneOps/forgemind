@@ -1,5 +1,10 @@
 # From click to an engineering file
 
+## Sprint 4
+
+Follow [the builder walkthrough](SPRINT_4.md). Start in Conversation. Workspace uses the same saved assembly. No live provider is needed for the classroom exercise.
+
+
 **Sprint 3**
 Follow [the current runbook](SPRINT_3.md) before startup. Always check the database target first.
 
