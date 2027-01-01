@@ -1,5 +1,10 @@
 # Local drafting
 
+## Sprints 5–9
+
+The network action carries typed topology, ordered resistance values, reference and units. The server corroborates source quantities and reconstructs topology. No generated commands or citations. Live inference remains unverified. [Walkthrough and limits](SPRINTS_5_9.md)
+
+
 ## Sprint 4
 
 The connected builder reads RAYNEOPS_AI_CHAT_MODEL with rayneops-gem as the default. Choose Offline for local deterministic actions. Selecting Gateway requests a structured action plan with accepted assembly facts, selected view and source text. Each action must refer to a supported operation and verifiable source quantities. No silent fallback. Settings can request GET /v1/models. This proves visibility only. The time of the last valid structured response is cached in memory for ten minutes under a configuration fingerprint. Live inference remains unverified. Use the isolated synthetic HTTP test in tests/engineering/builder_journey.py via pytest tests/engineering/test_builder.py. Do not route real requests without separate eligibility, cost and owner approval.

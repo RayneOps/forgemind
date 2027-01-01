@@ -1,5 +1,10 @@
 # ForgeMind | Local sensor lab
 
+## Sprints 5–9
+
+Start in conversation with a loaded divider. Edit the accepted network, route a synthetic board, review system checks and record observations. [Walkthrough and limits](docs/SPRINTS_5_9.md)
+
+
 ## Sprint 4
 
 [Sprint 4 builder setup](docs/SPRINT_4.md) · Sign in to describe a design, review changes and open the editable assembly. Light is the default.

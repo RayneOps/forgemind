@@ -1,5 +1,10 @@
 # From click to an engineering file
 
+## Sprints 5–9
+
+Use a fresh disposable database. Choose Loaded divider after signing in. The walkthrough covers chat, editing, system checks and the private handoff. [Walkthrough and limits](SPRINTS_5_9.md)
+
+
 ## Sprint 4
 
 Follow [the builder walkthrough](SPRINT_4.md). Start in Conversation. Workspace uses the same saved assembly. No live provider is needed for the classroom exercise.

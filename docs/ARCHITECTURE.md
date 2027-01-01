@@ -1,5 +1,10 @@
 # Connected workspace
 
+## Sprints 5–9
+
+The existing project_snapshots payload carries optional linear mode, placement, copper and thermal inputs. Older payloads default to the original solver. bench_v1 adds append-only observations. Owner-scoped reports derive dependent checks from immutable revision bindings and latest eligible jobs. Review ZIP version 2 projects the same graph. [Walkthrough and limits](SPRINTS_5_9.md)
+
+
 ## Sprint 4
 
 conversation_v1 adds builder_turns, grouped by the existing project. Each row contains owner, unique owner/send key, prompt, mode, parent, review state, validated operation plan and accepted revision link. Only pending edits contain a prospective assembly. Accepted changes use project_snapshots. Explicit sends create a project and turn together. Save flushes into the same database transaction as the existing job batch. Reloading only reads saved data. The results endpoint follows owned revision bindings, and reports the latest attempt for each binding.

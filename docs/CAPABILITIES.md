@@ -1,5 +1,10 @@
 # Capability register · 31 December 2026
 
+## Sprints 5–9
+
+Ideal DC and grounded linear RC networks, bounded board layout, geometric fit, nominal DC thermal estimates and human-entered DC observations. Unknown ratings and unchecked physical mappings block fabrication. No full multiphysics or certified validation. [Walkthrough and limits](SPRINTS_5_9.md)
+
+
 ## Sprint 4
 
 Conversation can build a supported sensor, shell, RC or divider, preview edits and run existing checks. Local language coverage is bounded. Solar conversion produces a requirements brief. No converter, transistor selection or MPPT implementation is verified.
