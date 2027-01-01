@@ -76,6 +76,10 @@ def solve(d: Charge, solver: str = SCALAR) -> dict:
     else:
         raise ValueError("Unknown RC solver")
     cases = [assess(d, case, *row) for case, row in zip(inputs, values, strict=True)]
+    return rank(d, cases, solver)
+
+
+def rank(d: Charge, cases: list[dict], solver: str) -> dict:
     ranking = [(-min(c["margin_V"] for c in cases if c["kOhm"] == k), k) for k in d.R]
     loss,k=min(ranking)
     unsure=any(item["outcome"]=="inconclusive" for item in cases)
