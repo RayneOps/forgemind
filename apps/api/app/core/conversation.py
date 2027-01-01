@@ -30,7 +30,7 @@ class UserTurn(Strict):
     project: str | None = None
     parent: str | None = None
     draft: str = Field(default="",max_length=64)
-    artifact: Literal["Schematic","Mechanical","Simulation","Evidence"] = "Schematic"
+    artifact: Literal["Schematic","Board","Bench","Mechanical","Simulation","Evidence"] = "Schematic"
 
 
 class Decision(Strict):
@@ -39,8 +39,12 @@ class Decision(Strict):
     draft: str = Field(default="",max_length=64)
 
 
+from .synthesis import Requirements
+
+
 class Operation(Strict):
-    action: Literal["sensor","divider","enclosure","rc","edit","question","brief","run","export","compare","clarify","unsupported"]
+    requirements: Requirements | None = None
+    action: Literal["network","sensor","divider","enclosure","rc","edit","question","brief","run","export","compare","clarify","unsupported"]
     source: str = Field(min_length=1,max_length=2000)
     # A model can resolve free-form dimension requests to an explicit field.
     field: Literal["board.length","board.width","board.height","board.clearance",

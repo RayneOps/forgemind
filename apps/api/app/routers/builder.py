@@ -40,9 +40,11 @@ def describe(a: Assembly) -> str:
         b = a.board
         facts.append(f"Board {b.length:g} × {b.width:g} × {b.height:g} mm, minimum lateral gap {b.clearance:g} mm.")
     for part in a.parts:
-        unit = {"source":"V","resistor":"kΩ","capacitor":"µF"}.get(part.kind)
+        unit = {"source":"V","resistor":"kΩ","load":"kΩ","capacitor":"µF"}.get(part.kind)
         if unit:
             facts.append(f"{part.ref} · {', '.join(f'{v:g}' for v in part.values)} {unit} ±{part.tolerance*100:g}%.")
+    if a.thermal:
+        facts.append(f"Ambient {a.thermal.ambient_C} °C, resistance {a.thermal.resistance_K_W} K/W, maximum {a.thermal.limit_C} °C.")
     if a.target:
         t = a.target
         facts.append(f"From {t.initial_V:g} V to {t.lower_V:g}–{t.upper_V:g} V at {t.at_ms:g} ms over {t.duration_ms:g} ms.")
@@ -82,8 +84,18 @@ def evidence(ctx,sid):
                 shown = selected if selected is not None else output.get("closest")
                 trace = next((c for c in cases if not c["case"] and c["kOhm"]==shown),cases[0])
                 details.update(trace=trace["trace"],resistance=trace["kOhm"],count=len(cases))
+            elif output.get("nodes_V"):
+                lines.append(f"{output['output_net']} = {output['metrics']['output_V']:.8g} V · DC loss {output['metrics']['loss_W']:.6g} W. Nominal ideal model.")
             elif output.get("metrics"):
                 lines.append(f"Unloaded divider output {output['metrics']['output_V']:.5g} V.")
+    system=snap["system"]
+    if snap["assembly"].get("thermal"):
+        lines.append(next(row["detail"] for row in system["rows"] if row["name"]=="thermal"))
+    if snap["assembly"].get("dc_band"):
+        row=next(r for r in system["rows"] if r["name"]=="DC output")
+        lines.append(row["detail"]+" · "+row["state"])
+    if snap["assembly"].get("layout"):
+        lines.append("System checks · "+system["state"]+". See Evidence for routing and fit.")
     return Result(message=" ".join(lines),events=events,evidence=details)
 
 
@@ -93,7 +105,7 @@ def thread(ctx=Depends(scope)):
     turns = conversation(ctx).order_by(Turn.created).all()
     return dict(parent=current.id if current else None, number=current.number if current else 0,
         turns=[dict(id=t.id,key=t.key,text=t.prompt,mode=t.mode,state=t.state,revision=t.revision,
-                    parent=t.parent,**{k:v for k,v in t.content.items() if k not in ("plan","assembly")})
+                    parent=t.parent,**{k:v for k,v in t.content.items() if k not in ("plan","assembly","pending")})
                for t in turns])
 
 
@@ -146,7 +158,7 @@ async def submit(body: UserTurn, tasks: BackgroundTasks, request: Request,
     previous = conversation((db,p)).order_by(Turn.created.desc()).first() if p else None
     prompt = body.text
     if previous and previous.state=="clarification" and previous.parent==body.parent:
-        prompt = continuation(previous.prompt,body.text)
+        prompt = continuation(previous.content.get("pending",previous.prompt),body.text)
     if body.mode=="gateway" and not (await run_in_threadpool(diagnostic,True))["alias"]:
         raise HTTPException(503,"Gateway unavailable or model permission missing. Retry or explicitly choose Offline.")
     try:
@@ -155,7 +167,7 @@ async def submit(body: UserTurn, tasks: BackgroundTasks, request: Request,
     except GatewayError as exc:
         raise HTTPException(exc.status,str(exc)) from None
     except ValueError:
-        raise HTTPException(422,"Use up to eight complete instructions.") from None
+        raise HTTPException(422,"Use up to eight complete instructions with valid units, ordered bounds and catalogue ranges.") from None
     if await request.is_disconnected():
         raise HTTPException(499,"Request cancelled.")
     if body.mode=="gateway":
@@ -166,7 +178,7 @@ async def submit(body: UserTurn, tasks: BackgroundTasks, request: Request,
             p = _check_project(db,body.project,user.id)
             head((db,p),body.parent)
         else:
-            titles = {"sensor":"Classroom sensor","enclosure":"Open-top enclosure",
+            titles = {"network":"Passive network","sensor":"Classroom sensor","enclosure":"Open-top enclosure",
                       "divider":"Unloaded divider","rc":"RC input circuit","brief":"Solar power conversion"}
             title = " ".join(body.text.split()[:7])[:60].rstrip(" .,")
             p = Project(owner_id=user.id,title=titles.get(plan.operations[0].action,title))
@@ -187,9 +199,9 @@ async def submit(body: UserTurn, tasks: BackgroundTasks, request: Request,
                 db.add(ProjectRequirement(project_id=p.id,req_type="functional",text=SOLAR,priority="high"))
         elif op=="clarify":
             turn.state="clarification"
-            content.update(clarification(body.text,bool(current)).model_dump())
+            content.update(clarification(prompt,bool(current)).model_dump(),pending=prompt)
         elif op=="unsupported":
-            content.update(message="I can build open-top enclosures, a classroom sensor, series RC and unloaded dividers. This operation is unavailable.")
+            content.update(message="I can build open-top enclosures, a classroom sensor, series RC and passive networks. This operation is unavailable.")
         elif op in ("question","export","compare","run"):
             turn.revision = body.parent
             content.update(message="Saved revision · "+facts)
@@ -206,7 +218,7 @@ async def submit(body: UserTurn, tasks: BackgroundTasks, request: Request,
                 summary = report(db,current)["checks"] if current else {}
                 preview = impact(base,candidate,summary)
                 if not preview.changes:
-                    content.update(message="Already matches the saved design. "+facts)
+                    content.update(message="Already matches the saved design. "+change.label+" · "+facts)
                 elif (not current and not body.draft and change.label=="Explicit quantities"
                       and body.text.lower().strip().startswith("build ")):
                     immediate = candidate
@@ -217,7 +229,8 @@ async def submit(body: UserTurn, tasks: BackgroundTasks, request: Request,
                                    else change.label+" · "+describe(candidate))
                     content.update(message=explanation,
                         assembly=candidate.model_dump(),impact=preview.model_dump(),
-                        partial=all(o.action=="edit" for o in plan.operations))
+                        partial=all(o.action=="edit" or (o.requirements and o.requirements.topology=="value" and
+                            not o.requirements.objective) for o in plan.operations))
             except ValidationError as exc:
                 content.update(message=exc.errors()[0]["msg"])
                 turn.state="clarification"

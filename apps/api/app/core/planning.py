@@ -5,6 +5,7 @@ from copy import deepcopy
 from .assembly import Assembly, inspect, template, fit
 from .conversation import Operation, Plan, Impact, ProposedChange, Clarification
 from .snapshots import changes
+from .synthesis import construct, parse, select_upper
 from .gateway import Gateway, GatewayError
 
 SOLAR = ("Requirements brief · Solar power conversion\n"
@@ -27,6 +28,7 @@ SENSOR = (SHELL+r",? a cent(?:red|ered) "+BOX+r" board with "+N+
           r"\s*[-–]\s*"+N+r"\s*v at "+N+r"\s*ms and simulate "+N+r"\s*ms")
 PREFIX = r"(?:(?:please )?(?:change|set|increase|reduce|tighten|update|make|adjust|extend)(?: only)? )?(?:the )?"
 EDIT = {
+    "thermal": PREFIX+r"(ambient|thermal resistance|temperature limit) (?:to )?(-?\d+(?:\.\d+)?)\s*(°?c|k/w)",
     "size": PREFIX+r"(board|enclosure)(?: envelope)?(?: outer)? (length|width|height|clearance|wall|floor) (?:to |is |from \d+(?:\.\d+)? mm to )?"+N+r"\s*mm",
     "band": PREFIX+r"(?:voltage |target )?(?:range|band|target) (?:to )?"+N+r"\s*[-–]\s*"+N+r"\s*v",
     "capacitor": PREFIX+r"(?:capacitor(?: c1)?|capacitance|c1) (?:to )?"+N+r"\s*[µμu]f",
@@ -43,6 +45,10 @@ def classify(source: str) -> str:
         return "brief"
     if s.endswith("?") or s.startswith(("what ","why ","how ","explain ","show ","describe ")):
         return "question"
+    if parse(s):
+        return "network"
+    if re.search(r"\b(loaded|load|chain|upper|lower)\b",s):
+        return "clarify"
     if re.fullmatch(SENSOR,s):
         return "sensor"
     if re.fullmatch(SHELL,s):
@@ -53,7 +59,7 @@ def classify(source: str) -> str:
         return "divider"
     if s in ("build an rc circuit","use rc template"):
         return "rc"
-    if s in ("run","run checks","simulate","run simulation","rerun checks"):
+    if s in ("run system checks","run","run checks","simulate","run simulation","rerun checks"):
         return "run"
     if s.startswith(("compare ","compare revisions")):
         return "compare"
@@ -68,6 +74,8 @@ def classify(source: str) -> str:
 
 def clarification(text: str, existing: bool) -> Clarification:
     s = clean(text)
+    if re.search(r"\b(loaded|load|chain|upper|lower)\b",s):
+        return Clarification(message="Supply one voltage in V and resistances in Ω or kΩ in order (upper, lower, load for a loaded divider). Include the missing values.")
     size = re.fullmatch(PREFIX+r"(board|enclosure) (length|width|height|clearance|wall|floor)(?: to)?",s)
     if size:
         return Clarification(message=f"What {size[1]} {size[2]} should I use in mm?")
@@ -81,6 +89,8 @@ def clarification(text: str, existing: bool) -> Clarification:
 def continuation(previous: str, text: str) -> str:
     """Supply a missing quantity only when the immediately prior question fixes its role."""
     prior = clean(previous)
+    if classify(prior)=="clarify" and parse(prior+" "+text):
+        return prior+" "+text
     if re.fullmatch(PREFIX+r"(board|enclosure) (length|width|height|clearance|wall|floor)(?: to)?",prior):
         if re.fullmatch(N+r"\s*mm",clean(text)):
             return prior.removesuffix(" to")+" to "+text
@@ -120,7 +130,7 @@ def coordinate(text: str, mode: str, context: dict) -> Plan:
     clauses = re.split(r"\s*;\s*|\s+and\s+(?=(?:change|set|increase|tighten|reduce|update)\b)",text,flags=re.I)
     if len(clauses)>8 or any(not c.strip() for c in clauses):
         raise ValueError("Send one to eight complete changes.")
-    local = Plan(operations=[Operation(action=classify(c),source=c) for c in clauses])
+    local = Plan(operations=[Operation(action=classify(c),source=c,requirements=parse(c) if classify(c)=="network" else None) for c in clauses])
     if mode=="offline":
         return local
     provider = Gateway()
@@ -131,6 +141,7 @@ def coordinate(text: str, mode: str, context: dict) -> Plan:
         "sensor is a complete enclosure, centred board and RC input. Solar or MPPT uses brief. "
         "For a request to resize a board or enclosure propose an edit with field and millimetres "
         "when there is one unambiguous absolute quantity. Use null for these on other operations. "
+        "For network supply requirements with ordered kΩ values, volts and topology. Only load uses RL. "
         "Missing quantities use clarify. Context and schema: "+
         json.dumps([context,Plan.model_json_schema()],allow_nan=False))
     raw = provider(text,False)
@@ -144,6 +155,8 @@ def coordinate(text: str, mode: str, context: dict) -> Plan:
         validated = []
         for op,expected in zip(plan.operations,local.operations,strict=True):
             if op.source!=expected.source:
+                raise ValueError
+            if op.requirements!=expected.requirements:
                 raise ValueError
             if op.field is not None or op.millimetres is not None:
                 validated.append(verify_dimension(op,context))
@@ -159,9 +172,22 @@ def coordinate(text: str, mode: str, context: dict) -> Plan:
 def propose(plan: Plan, base: Assembly) -> ProposedChange:
     data = base.model_dump()
     label = "Explicit quantities"
+    seen=set()
     for op in plan.operations:
         s = clean(op.source)
-        if op.action in ("sensor","enclosure","divider","rc"):
+        if op.action=="network" and op.requirements:
+            req=op.requirements
+            target=req.reference or tuple(req.terminals)
+            if target in seen or (not target and len(plan.operations)>1):
+                raise ValueError("Use one unambiguous value per reference and review a new network separately.")
+            seen.add(target)
+            if op.requirements.objective:
+                candidate,label=select_upper(op.requirements,Assembly.model_validate(data))
+                data=candidate.model_dump()
+                continue
+            data=construct(op.requirements,Assembly.model_validate(data)).model_dump()
+            label="Review ideal DC network · nominal values, OUT measured to RETURN. A parallel load lowers output."
+        elif op.action in ("sensor","enclosure","divider","rc"):
             if len(plan.operations)!=1:
                 raise ValueError("Review one build at a time.")
             data = template("sensor" if op.action=="enclosure" else op.action).model_dump()
@@ -173,7 +199,7 @@ def propose(plan: Plan, base: Assembly) -> ProposedChange:
             data["enclosure"].update(length=float(length),width=float(width),height=float(height),
                                      wall=float(wall),floor=float(floor or wall))
             if op.action=="enclosure":
-                data.update(parts=[],pins=[],board=None,target=None)
+                data=base.model_dump() | {"enclosure":data["enclosure"]}
                 continue
             x,y,z,gap,vs,v0,c,choices,r_tol,c_tol,lo,hi,at,duration = rest
             data["board"].update(length=float(x),width=float(y),height=float(z),clearance=float(gap))
@@ -187,7 +213,17 @@ def propose(plan: Plan, base: Assembly) -> ProposedChange:
             size = re.fullmatch(EDIT["size"],s)
             band = re.fullmatch(EDIT["band"],s)
             cap = re.fullmatch(EDIT["capacitor"],s)
-            if size and data[size[1]] and size[2] in data[size[1]]:
+            thermal=re.fullmatch(EDIT["thermal"],s)
+            role=(size[1],size[2]) if size else thermal[1] if thermal else "band" if band else "capacitance"
+            if role in seen:
+                raise ValueError("Resolve conflicting edits for the same field first.")
+            seen.add(role)
+            if thermal:
+                key={"ambient":"ambient_C","thermal resistance":"resistance_K_W","temperature limit":"limit_C"}[thermal[1]]
+                if (key=="resistance_K_W")!=(thermal[3]=="k/w"):
+                    raise ValueError("Specify K/W for resistance and °C for temperatures.")
+                data["thermal"]=(data.get("thermal") or {}) | {key:float(thermal[2])}
+            elif size and data[size[1]] and size[2] in data[size[1]]:
                 old = re.search(r"from (\d+(?:\.\d+)?) mm to ",s)
                 if old and float(old[1])!=data[size[1]][size[2]]:
                     raise ValueError("The previous value differs from the saved design. Check it before changing.")
@@ -205,6 +241,11 @@ def propose(plan: Plan, base: Assembly) -> ProposedChange:
         else:
             raise ValueError("Separate questions from design changes.")
     a = Assembly.model_validate(data)
+    if a.layout and a.board:
+        from .pcb import derive
+        a.layout=derive(a)
+        pins={c.pin for c in a.pins}
+        a.layout.tracks=[t for t in a.layout.tracks if {t.start,t.end}<=pins]
     errors = inspect(a)["errors"]
     if errors:
         raise ValueError(next(iter(errors.values())))
@@ -226,6 +267,19 @@ def impact(base: Assembly, next_design: Assembly, current: dict) -> Impact:
         warnings.append(f"Predicted fit {trial['verdict']} · {x:g} mm per end, {y:g} mm per side, {z:g} mm above. Required lateral gap {b.clearance:g} mm.")
     if changed and all(k in {"target.lower_V","target.upper_V"} for k in changed):
         warnings.append("Reassess the same measurement samples when solver and inputs match.")
+    if "circuit" in affected and (next_design.linear or next_design.thermal):
+        affected.extend(["loss","thermal"])
+    elif base.thermal!=next_design.thermal:
+        affected.append("thermal")
+    if next_design.board and (base.layout!=next_design.layout or base.pins!=next_design.pins or base.board!=next_design.board):
+        affected.append("routing")
+        if next_design.layout:
+            from .pcb import inspect_board
+            rules=inspect_board(next_design)
+            warnings.append(f"Board preview · {len(rules['air'])} unrouted connections, {len(rules['errors'])} rule issues.")
+            stale.append("Board drawing and copper")
+    if base.dc_band!=next_design.dc_band or next_design.dc_band and "circuit" in affected:
+        affected.append("DC output")
     if changed:
         stale.append("Project ZIP")
     return Impact(changes=changed,affected=affected,reuse=reuse,stale=stale,warnings=warnings)
@@ -239,7 +293,9 @@ def subset(base: Assembly, proposed: Assembly, fields: list[str]) -> Assembly:
         raise ValueError("Choose valid changes.")
     for key in fields:
         path = key.split(".")
-        if len(path)==2 and path[0] in ("board","enclosure","target") and data[path[0]]:
+        if len(path)==2 and path[0]=="thermal":
+            data["thermal"]=(data.get("thermal") or {}) | {path[1]:diff[key][1]}
+        elif len(path)==2 and path[0] in ("board","enclosure","target") and data[path[0]]:
             data[path[0]][path[1]]=diff[key][1]
         elif len(path)==3 and path[0]=="parts" and path[2]=="values":
             for part in data["parts"]:

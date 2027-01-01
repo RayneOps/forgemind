@@ -1,4 +1,4 @@
-"""Snapshot v1. Only two circuit graphs bind to numerical models."""
+"""Editable v1 assembly with opt-in linear network and board extensions."""
 from graphlib import TopologicalSorter
 from typing import Annotated, Literal
 from pydantic import Field, model_validator
@@ -7,18 +7,27 @@ from .contracts import Strict, Charge, Divider, Enclosure, PRESETS, Positive, Fr
 Ref = Annotated[str, Field(pattern=r"^[A-Z][A-Z0-9_]{0,15}$")]
 PARTS = {
     "source": ("V", ["+", "-"]), "ground": ("reference", ["0"]),
-    "resistor": ("kΩ", ["1", "2"]), "capacitor": ("µF", ["1", "2"])
+    "resistor": ("kΩ", ["1", "2"]), "capacitor": ("µF", ["1", "2"]),
+    "load": ("kΩ", ["1","2"]), "connector": ("port", ["1","2"])
 }
 CATALOGUE = {kind: dict(id=kind, unit=unit, terminals=pins, source="Synthetic ideal parts v1",
                         dimensions=None, review="development only") for kind,(unit,pins) in PARTS.items()}
+for kind, row in CATALOGUE.items():
+    row.update(version="ideal.2", rating=None, footprint=None,
+               roles={"source":["positive","negative"],"ground":["reference"],
+                      "connector":["contact A","contact B"]}.get(kind,["in","out"]),
+               polarity=kind=="source", tolerance="[0,1)" if kind in ("resistor","load","capacitor") else "fixed",
+               range=[-1000,1000] if kind=="source" else [0,0] if kind in ("ground","connector") else [.01,10000],
+               models=["linear.v1"] if kind!="connector" else ["open port"])
 SCOPE = "Centred horizontally, fixed orientation, bottom on the cavity floor. Synthetic envelope only. No connector, mounting, cable, heat or physical validation."
 
 
 class Component(Strict):
     ref: Ref
-    kind: Literal["source","ground","resistor","capacitor"]
+    kind: Literal["source","ground","resistor","capacitor","load","connector"]
     values: list[float] = Field(min_length=1,max_length=32)
     tolerance: Fraction
+    rotation: Literal[0,90,180,270] = 0
     x: float = Field(ge=35,le=765)
     y: float = Field(ge=35,le=445)
 
@@ -28,11 +37,11 @@ class Component(Strict):
             raise ValueError("Duplicate choices")
         if self.kind!="resistor" and len(self.values)!=1:
             raise ValueError("Only resistance can have choices")
-        if self.kind=="ground" and self.values!=[0]:
+        if self.kind in ("ground","connector") and self.values!=[0]:
             raise ValueError("Ground must be zero")
-        if self.kind in ("source","ground") and (self.tolerance or abs(self.values[0])>1000):
+        if self.kind in ("source","ground","connector") and (self.tolerance or abs(self.values[0])>1000):
             raise ValueError("Only fixed ideal sources are supported")
-        if self.kind in ("resistor","capacitor") and not all(.01<=v<=10000 for v in self.values):
+        if self.kind in ("resistor","capacitor","load") and not all(.01<=v<=10000 for v in self.values):
             raise ValueError("Use 0.01 to 10000 in catalogue units")
         return self
 
@@ -63,16 +72,43 @@ class Target(Strict):
         return self
 
 
+from .layout import Layout
+
+
+class Thermal(Strict):
+    ambient_C: float | None = Field(default=None,ge=-273.15,le=1000)
+    resistance_K_W: Positive | None = None
+    limit_C: float | None = Field(default=None,ge=-273.15,le=10000)
+
+
+class Band(Strict):
+    low: float
+    high: float
+
+    @model_validator(mode="after")
+    def ordered(self):
+        if self.low>=self.high:
+            raise ValueError("Order the DC requirement bounds")
+        return self
+
+
 class Assembly(Strict):
+    dc_band: Band | None = None
+    thermal: Thermal | None = None
+    layout: Layout | None = None
     schema_version: Literal["1.0"] = "1.0"
     enclosure: Enclosure | None = None
     board: Board | None = None
     parts: list[Component] = Field(default_factory=list,max_length=32)
     pins: list[Connection] = Field(default_factory=list,max_length=64)
+    linear: bool = False
+    duration_ms: Positive | None = None
     target: Target | None = None
 
     @model_validator(mode="after")
     def references(self):
+        if self.layout and len({p.ref for p in self.layout.places})!=len(self.layout.places):
+            raise ValueError("Duplicate placement")
         valid = {p.ref+"."+terminal for p in self.parts for terminal in PARTS[p.kind][1]}
         if len(self.parts)!=len({p.ref for p in self.parts}):
             raise ValueError("Duplicate component reference")
@@ -91,7 +127,7 @@ def template(kind: str = "sensor") -> Assembly:
         ("V1","source",[5],0,150,230),("R1","resistor",[10] if divider else [10,12,15,18],0 if divider else .01,390,110),
         ("R2" if divider else "C1","resistor" if divider else "capacitor",[10],0 if divider else .05,640,230),
         ("GND","ground",[0],0,390,370)]]
-    return Assembly(enclosure=PRESETS[0] if kind=="sensor" else None,
+    return Assembly(enclosure=PRESETS[0].model_copy(deep=True) if kind=="sensor" else None,
         board=Board(length=70,width=40,height=12,clearance=2) if kind=="sensor" else None,
         target=None if divider else Target(lower_V=3,upper_V=3.3,at_ms=150,duration_ms=600,initial_V=0),
         parts=parts,pins=[Connection(pin=pin,net=net) for pin,net in zip(
@@ -100,6 +136,8 @@ def template(kind: str = "sensor") -> Assembly:
 
 
 def circuit(a: Assembly) -> Charge | Divider:
+    if any(p.kind in ("load","connector") for p in a.parts):
+        raise ValueError("Requires linear network model")
     nets = {c.pin:c.net for c in a.pins}
     def net(part: Component, terminal: str) -> str:
         pin=part.ref+"."+terminal
@@ -157,7 +195,11 @@ def inspect(a: Assembly) -> dict:
     if a.parts or a.target:
         graph["circuit"]=[]
         try:
-            designs["circuit"]=circuit(a).model_dump()
+            if a.linear:
+                from .linear import compile_network
+                designs["circuit"]=compile_network(a).model_dump()
+            else:
+                designs["circuit"]=circuit(a).model_dump()
         except ValueError as exc:
             errors["circuit"]=str(exc).splitlines()[0] if not hasattr(exc,"errors") else exc.errors()[0]["msg"]
     if a.board:
