@@ -16,6 +16,7 @@ errors = []
 
 
 def check(page):
+    fixture.isolate(page)
     page.set_default_timeout(60000)
     page.on("pageerror",lambda error: errors.append(str(error)))
     def button(name):
@@ -34,9 +35,11 @@ def check(page):
     page.get_by_placeholder("you@example.com").fill(uuid.uuid4().hex+"@example.com")
     page.get_by_placeholder("Min 8 characters").fill(uuid.uuid4().hex)
     page.keyboard.press("Enter")
-    button("Classroom example").click()
+    page.get_by_label("Describe your project").fill("Build a classroom sensor")
     capture("projects")
-    button("Start Project").click()
+    button("Send").click()
+    button("Workspace").click()
+    button("Classroom sensor").click()
     button("Save revision").click()
     button("Run checks").wait_for()
     capture("workspace")
@@ -110,7 +113,8 @@ def check(page):
             button("AI assistant").click()
             capture("assistant-"+str(width))
             button("Close panel").click()
-    page.get_by_text("Projects",exact=True).click()
+    button("Conversation").click()
+    button("Projects menu").click()
     button("Sign out").click()
     button("Sign In").wait_for()
 

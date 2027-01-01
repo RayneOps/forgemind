@@ -15,12 +15,25 @@ for key in ("RAYNEOPS_AI_BASE_URL","RAYNEOPS_AI_API_KEY","RAYNEOPS_AI_CHAT_MODEL
     env.pop(key,None)
 
 def start(cmd,cwd,url):
+    # A health response from an existing service is not proof that our child started.
+    import socket
+    from urllib.parse import urlsplit
+    target=urlsplit(url)
+    with socket.socket() as guard:
+        if hasattr(socket,"SO_EXCLUSIVEADDRUSE"):
+            guard.setsockopt(socket.SOL_SOCKET,socket.SO_EXCLUSIVEADDRUSE,1)
+        guard.bind(("127.0.0.1",target.port))
     proc=subprocess.Popen(cmd,cwd=cwd,env=env)
     try:
         for _ in range(300):
             if proc.poll()!=None:
                 raise RuntimeError("Local server failed to start")
             try:
+                import psutil
+                if not any(c.status=="LISTEN" and c.laddr.port==target.port
+                           for c in psutil.Process(proc.pid).net_connections(kind="tcp")):
+                    time.sleep(.5)
+                    continue
                 urllib.request.urlopen(url,timeout=2).close()
                 return proc
             except OSError:
@@ -32,9 +45,24 @@ def start(cmd,cwd,url):
 
 def backend():
     assert env["DATABASE_URL"]=="sqlite:///"+tmp.as_posix()+"/demo.sqlite"
-    return start([sys.executable,"-m","uvicorn","main:app","--port","8000","--log-level","warning"],api,"http://127.0.0.1:8000/api/health")
+    port=str(int(os.environ.get("FORGE_TEST_API_PORT","8000")))
+    return start([sys.executable,"-m","uvicorn","main:app","--host","127.0.0.1","--port",port,"--log-level","warning"],api,"http://127.0.0.1:"+port+"/api/health")
+
+def isolate(page):
+    """Never send registration to a server other than this test origin."""
+    from urllib.parse import urlsplit
+    port=int(os.environ.get("FORGE_TEST_API_PORT","8000"))
+    def guard(route):
+        target=urlsplit(route.request.url)
+        if target.hostname!="127.0.0.1" or target.port not in (3127,3000,port):
+            route.abort()
+        else:
+            route.continue_()
+    page.route("**/*",guard)
+
 
 def run(page):
+    isolate(page)
     global server
     page.set_default_timeout(60000)
     page.on("response",lambda response:print(response.status,response.url.split("?")[0],flush=True) if response.status>=400 else None)
@@ -46,9 +74,10 @@ def run(page):
     page.get_by_placeholder("you@example.com").fill(uuid.uuid4().hex+"@example.com")
     page.get_by_placeholder("Min 8 characters").fill(uuid.uuid4().hex)
     button("Create Account").click()
-    page.get_by_placeholder("e.g. Design").fill("Classroom sensor")
-    page.get_by_role("button",name="Start Project").click()
-    page.wait_for_url("**/workspace/**")
+    page.get_by_label("Describe your project").fill("What can I build?")
+    button("Send").click()
+    button("Workspace").click()
+    page.get_by_text("Project tools",exact=True).click()
     button("Experiments").click()
     area=page.locator("section.core")
     manifest=[]
@@ -82,6 +111,11 @@ def run(page):
     server.wait()
     server=backend()
     page.reload()
+    if not button("Generate and test").is_visible():
+        page.get_by_text("Project tools",exact=True).first.wait_for()
+        if not button("Experiments").is_visible():
+            page.get_by_text("Project tools",exact=True).click()
+        button("Experiments").click()
     area.get_by_text("Historical · 80 mm",exact=False).first.click()
     button("Download STEP").wait_for()
     assert download("step","restarted").read_bytes()==part.read_bytes()
