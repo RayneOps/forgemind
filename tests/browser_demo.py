@@ -31,6 +31,7 @@ def start(cmd,cwd,url):
         raise
 
 def backend():
+    assert env["DATABASE_URL"]=="sqlite:///"+tmp.as_posix()+"/demo.sqlite"
     return start([sys.executable,"-m","uvicorn","main:app","--port","8000","--log-level","warning"],api,"http://127.0.0.1:8000/api/health")
 
 def run(page):
@@ -48,6 +49,7 @@ def run(page):
     page.get_by_placeholder("e.g. Design").fill("Classroom sensor")
     page.get_by_role("button",name="Start Project").click()
     page.wait_for_url("**/workspace/**")
+    button("Experiments").click()
     area=page.locator("section.core")
     manifest=[]
     def generate(label,verdict):

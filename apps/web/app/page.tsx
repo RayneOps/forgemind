@@ -1,28 +1,49 @@
-"use client";
-import { useEffect } from "react";
-import { useRouter } from "next/navigation";
-import { AuthProvider, useAuth } from "@/lib/auth-context";
+import Link from "next/link";
+import { Brand } from "@/components/workspace/AppShell";
+import { Drawing } from "@/components/workspace/Drawing";
 
-function Root() {
-  const { user, loading } = useAuth();
-  const router = useRouter();
-
-  useEffect(() => {
-    if (!loading) {
-      router.replace(user ? "/dashboard" : "/auth");
-    }
-  }, [user, loading, router]);
-
+export default function Landing() {
   return (
-    <div className="flex items-center justify-center min-h-screen" style={{ background: "var(--bg-primary)" }}>
-      <div className="text-center">
-        <div className="text-2xl font-bold mb-2" style={{ color: "var(--accent-blue)" }}>ForgeMind AI</div>
-        <div style={{ color: "var(--text-muted)" }}>Initializing…</div>
+    <main className="site">
+      <header className="line">
+        <Brand />
+        <span className="push">Engineering workspace</span>
+      </header>
+      <div className="wrap">
+        <section className="hero">
+          <div className="stack">
+            <small>CLASSROOM SENSOR / EXAMPLE</small>
+            <h1>Check a design as it changes.</h1>
+            <p>
+              Connect a circuit, size its enclosure and keep the evidence behind
+              each revision.
+            </p>
+            <Link className="primary" href="/auth">
+              Open ForgeMind →
+            </Link>
+          </div>
+          <figure className="panel">
+            <Drawing
+              e={{ length: 80, width: 50, height: 30, wall: 2, floor: 2 }}
+              b={{ length: 70, width: 40, height: 12, clearance: 2 }}
+            />
+            <figcaption>Board envelope · Synthetic dimensions in mm</figcaption>
+          </figure>
+        </section>
+        <div className="line spread">
+          {[
+            "01   Compare resistor choices",
+            "02   Inspect enclosure clearance",
+            "03   Replay a saved experiment",
+          ].map((x) => (
+            <strong key={x}>{x}</strong>
+          ))}
+        </div>
+        <p className="pad">
+          Ideal models and geometric checks only. Physical testing,
+          manufacturing and certification are outside scope.
+        </p>
       </div>
-    </div>
+    </main>
   );
-}
-
-export default function Home() {
-  return <AuthProvider><Root /></AuthProvider>;
 }

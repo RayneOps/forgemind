@@ -1,100 +1,105 @@
 "use client";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { Eye, EyeOff } from "lucide-react";
 import { AuthProvider, useAuth } from "@/lib/auth-context";
+import { Brand } from "@/components/workspace/AppShell";
 
-function AuthPage() {
-  const [mode, setMode] = useState<"login" | "register">("login");
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
-  const [loading, setLoading] = useState(false);
-  const { login, register } = useAuth();
-  const router = useRouter();
-
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError("");
-    setLoading(true);
-    try {
-      if (mode === "login") {
-        await login(email, password);
-      } else {
-        await register(name, email, password);
-      }
-      router.replace("/dashboard");
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Authentication failed");
-    } finally {
-      setLoading(false);
-    }
-  };
-
+function Form() {
+  const { login, register, user, loading } = useAuth(),
+    router = useRouter();
+  const [create, toggle] = useState(false),
+    [visible, show] = useState(false),
+    [busy, wait] = useState(false),
+    [error, warn] = useState("");
+  useEffect(() => {
+    if (user) router.replace("/dashboard");
+  }, [user, router]);
   return (
-    <div className="min-h-screen flex items-center justify-center engineering-grid" style={{ background: "var(--bg-primary)" }}>
-      <div style={{ width: "100%", maxWidth: 420 }}>
-        {/* Logo */}
-        <div className="text-center mb-8">
-          <div style={{ display: "inline-flex", alignItems: "center", gap: "10px", marginBottom: "8px" }}>
-            <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
-              <polygon points="16,2 30,26 2,26" fill="none" stroke="#3b82f6" strokeWidth="2"/>
-              <polygon points="16,8 26,24 6,24" fill="rgba(59,130,246,0.15)"/>
-              <circle cx="16" cy="20" r="2" fill="#3b82f6"/>
-            </svg>
-            <span style={{ fontSize: "22px", fontWeight: 800, color: "var(--text-primary)" }}>ForgeMind AI</span>
-          </div>
-          <div style={{ color: "var(--text-muted)", fontSize: "13px" }}>AI-Native Engineering Workstation</div>
-        </div>
-
-        <div className="eng-card" style={{ padding: "32px" }}>
-          <h2 style={{ fontSize: "18px", fontWeight: 700, marginBottom: "24px", color: "var(--text-primary)" }}>
-            {mode === "login" ? "Sign in to your workspace" : "Create your workspace"}
-          </h2>
-
-          {error && (
-            <div style={{ background: "rgba(239,68,68,0.1)", border: "1px solid rgba(239,68,68,0.3)", color: "#ef4444", padding: "10px 14px", borderRadius: "6px", marginBottom: "16px", fontSize: "13px" }}>
-              {error}
-            </div>
-          )}
-
-          <form onSubmit={submit} style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
-            {mode === "register" && (
-              <div>
-                <label style={{ display: "block", fontSize: "12px", color: "var(--text-secondary)", marginBottom: "6px" }}>Full Name</label>
-                <input className="eng-input" type="text" value={name} onChange={e => setName(e.target.value)} placeholder="Your name" required />
-              </div>
-            )}
-            <div>
-              <label style={{ display: "block", fontSize: "12px", color: "var(--text-secondary)", marginBottom: "6px" }}>Email address</label>
-              <input className="eng-input" type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com" required />
-            </div>
-            <div>
-              <label style={{ display: "block", fontSize: "12px", color: "var(--text-secondary)", marginBottom: "6px" }}>Password</label>
-              <input className="eng-input" type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="Min 8 characters" required minLength={8} />
-            </div>
-            <button className="btn-primary" type="submit" disabled={loading} style={{ justifyContent: "center", padding: "10px", marginTop: "8px" }}>
-              {loading ? "Please wait…" : mode === "login" ? "Sign In" : "Create Account"}
+    <main className="site center">
+      <form
+        className="panel stack auth"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          const f = new FormData(e.currentTarget),
+            email = String(f.get("email")),
+            password = String(f.get("password"));
+          wait(true);
+          warn("");
+          try {
+            if (create) await register(String(f.get("name")), email, password);
+            else await login(email, password);
+          } catch (err) {
+            warn(String(err));
+            wait(false);
+          }
+        }}
+      >
+        <Brand />
+        <h2>{create ? "Create your account" : "Sign in to your workspace"}</h2>
+        {create && (
+          <label>
+            Name
+            <input
+              name="name"
+              placeholder="Your name"
+              autoComplete="name"
+              required
+            />
+          </label>
+        )}
+        <label>
+          Email address
+          <input
+            name="email"
+            placeholder="you@example.com"
+            type="email"
+            autoComplete="email"
+            required
+          />
+        </label>
+        <label>
+          Password
+          <span className="row">
+            <input
+              name="password"
+              type={visible ? "text" : "password"}
+              placeholder="Min 8 characters"
+              autoComplete={create ? "new-password" : "current-password"}
+              required
+              minLength={8}
+            />
+            <button
+              type="button"
+              aria-label={visible ? "Hide password" : "Show password"}
+              onClick={() => show(!visible)}
+            >
+              {visible ? <EyeOff /> : <Eye />}
             </button>
-          </form>
-
-          <div style={{ textAlign: "center", marginTop: "20px", fontSize: "13px", color: "var(--text-muted)" }}>
-            {mode === "login" ? (
-              <>New to ForgeMind? <button onClick={() => setMode("register")} style={{ color: "var(--accent-blue)", background: "none", border: "none", cursor: "pointer" }}>Create account</button></>
-            ) : (
-              <>Already have an account? <button onClick={() => setMode("login")} style={{ color: "var(--accent-blue)", background: "none", border: "none", cursor: "pointer" }}>Sign in</button></>
-            )}
-          </div>
-        </div>
-
-        <div style={{ textAlign: "center", marginTop: "16px", fontSize: "11px", color: "var(--text-muted)" }}>
-          Private Alpha · All engineering operations run real tools
-        </div>
-      </div>
-    </div>
+          </span>
+        </label>
+        {error && <p role="alert">{error}</p>}
+        <button className="primary" disabled={busy || loading}>
+          {busy ? "Opening…" : create ? "Create Account" : "Sign In"}
+        </button>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => {
+            toggle(!create);
+            warn("");
+          }}
+        >
+          {create ? "Back to sign in" : "Create account"}
+        </button>
+      </form>
+    </main>
   );
 }
-
 export default function Auth() {
-  return <AuthProvider><AuthPage /></AuthProvider>;
+  return (
+    <AuthProvider>
+      <Form />
+    </AuthProvider>
+  );
 }

@@ -1,0 +1,469 @@
+:root {
+  --bg-primary: #101216;
+  --bg-secondary: #191c22;
+  --bg-card: #1b1e24;
+  --bg-panel: #171a1f;
+  --border: #343941;
+  --border-accent: #49515e;
+  --text-primary: #f1f4fa;
+  --text-secondary: #c2c9d3;
+  --text-muted: #a3adbc;
+  --accent-blue: #80b1ff;
+  --accent-cyan: #80b1ff;
+  --accent-purple: #80b1ff;
+  --blue: #225fcc;
+  color-scheme: dark;
+}
+.site,
+.studio {
+  height: 100dvh;
+  overflow: auto;
+  background: var(--bg-primary);
+  font:
+    15px/1.5 "Segoe UI",
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+.site *,
+.studio * {
+  min-width: 0;
+}
+.site h1 {
+  font-size: clamp(32px, 4vw, 56px);
+  line-height: 1.12;
+  letter-spacing: -0.04em;
+  font-weight: 600;
+}
+.site h2,
+.studio h2 {
+  font-size: 22px;
+  font-weight: 600;
+}
+.site p,
+.studio p {
+  color: var(--text-secondary);
+}
+.site small,
+.studio small {
+  font-size: 12px;
+  color: var(--text-muted);
+  letter-spacing: 0.05em;
+}
+.site :is(button, input, select, textarea, .primary),
+.studio :is(button, input, select, textarea) {
+  font-size: 14px;
+  line-height: 1.4;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  padding: 8px 12px;
+  background: var(--bg-secondary);
+  color: inherit;
+  max-width: 100%;
+}
+.site :is(input, textarea),
+.studio :is(input, textarea),
+.site label select,
+.studio select {
+  display: block;
+  width: 100%;
+  background: #101216;
+  margin-top: 4px;
+}
+.site label,
+.studio label {
+  font-size: 14px;
+  color: #d7dde7;
+  display: block;
+}
+.site button,
+.studio button,
+.brand,
+.row,
+.line,
+.site .primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: center;
+  cursor: pointer;
+}
+.row,
+.line {
+  display: flex;
+  justify-content: flex-start;
+  cursor: default;
+}
+.line {
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--border);
+  gap: 12px;
+}
+.brand {
+  font-size: 19px;
+  font-weight: 650;
+  letter-spacing: -0.04em;
+}
+.brand svg {
+  color: #80b1ff;
+}
+button svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.site .primary,
+.studio .primary,
+.studio .core .go {
+  background: var(--blue);
+  color: white;
+  border-color: #4079eb;
+  font-weight: 600;
+}
+.site button:hover,
+.studio button:hover,
+a:hover {
+  filter: brightness(1.25);
+  border-color: #7688a4;
+}
+button:disabled {
+  opacity: 0.48;
+  cursor: default;
+}
+.site [aria-pressed="true"],
+.studio [aria-pressed="true"] {
+  background: #223958;
+  color: #bdd6ff;
+  border-color: #456da3;
+}
+:focus-visible {
+  outline: 2px solid #92bcff !important;
+  outline-offset: 2px;
+}
+[role="alert"] {
+  color: #ffb8ae;
+  padding: 12px;
+  background: #382320;
+}
+.wrap {
+  max-width: 1140px;
+  margin: auto;
+  padding: clamp(20px, 5vw, 64px) 24px;
+}
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.panel {
+  border-radius: 12px;
+  background: var(--bg-panel);
+  padding: 24px;
+  border: 1px solid var(--border);
+}
+.center {
+  display: grid;
+  place-items: center;
+  padding: 20px;
+}
+.auth {
+  width: min(420px, 100%);
+  gap: 20px;
+  padding: 32px;
+}
+.hero,
+.columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6vw;
+  align-items: center;
+  padding: 6vh 0;
+}
+.hero .stack {
+  align-items: flex-start;
+  gap: 24px;
+}
+.hero .primary {
+  padding: 12px 24px;
+}
+.columns {
+  grid-template-columns: 1fr minmax(340px, 38%);
+  align-items: start;
+  padding: 16px 0;
+}
+.spread {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--border);
+  padding: 24px 0;
+}
+.grow {
+  flex: 1;
+}
+.push {
+  margin-left: auto;
+}
+.pad {
+  padding: 20px;
+}
+.wraprow {
+  flex-wrap: wrap;
+}
+.studio,
+.middle {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.work {
+  display: flex;
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+.studio header,
+.studio aside,
+.studio footer {
+  background: var(--bg-panel);
+}
+.studio header {
+  padding: 10px 16px;
+}
+.studio header .grow {
+  max-height: 72px;
+  overflow: auto;
+  font-weight: 600;
+}
+.studio aside {
+  width: 212px;
+  min-width: 170px;
+  max-width: 26vw;
+  resize: horizontal;
+  overflow: auto;
+  padding: 16px;
+  border-right: 1px solid var(--border);
+}
+.studio .dock {
+  width: 304px;
+  min-width: 268px;
+  max-width: 35vw;
+  border-left: 1px solid var(--border);
+  direction: rtl;
+}
+.dock > div {
+  direction: ltr;
+}
+.studio nav button {
+  background: transparent;
+  border-color: transparent;
+  justify-content: flex-start;
+}
+.explorer button {
+  width: 100%;
+}
+.middle {
+  flex: 1;
+}
+.tabs {
+  overflow: auto;
+  padding: 8px;
+  gap: 4px;
+}
+.tabs button {
+  flex: none;
+  padding: 8px;
+}
+.canvas {
+  flex: 1;
+  overflow: auto;
+  position: relative;
+}
+.drawing {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 265px;
+  background-color: #14181e;
+  background-image: radial-gradient(#303741 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+.drawing > svg {
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+}
+.drawing .row {
+  padding: 12px;
+}
+.studio footer {
+  border-top: 1px solid var(--border);
+  padding: 8px 16px;
+  overflow: auto;
+  max-height: 28vh;
+  font-size: 14px;
+}
+.studio footer button {
+  border: none;
+  background: transparent;
+  padding: 6px;
+}
+.check {
+  border-top: 1px solid var(--border);
+  padding: 8px 0;
+}
+.check strong,
+.dock legend {
+  text-transform: capitalize;
+}
+.dock fieldset {
+  border-top: 1px solid var(--border);
+  padding: 8px 0;
+}
+.dock label {
+  margin: 8px 0;
+}
+.dock button {
+  padding: 7px 9px;
+}
+.report {
+  max-width: 740px;
+  margin: auto;
+  padding: 20px;
+}
+.report > svg {
+  max-height: 380px;
+}
+.studio table {
+  width: 100%;
+  text-align: left;
+  font-size: 14px;
+  table-layout: fixed;
+}
+.studio td,
+.studio th {
+  border-bottom: 1px solid var(--border);
+  padding: 6px;
+}
+.legacy {
+  padding: 16px;
+  height: 100%;
+  overflow: auto;
+}
+.legacy .core :is(small, a) {
+  color: var(--accent-blue);
+}
+.legacy [style*="font-size: 11px"] {
+  font-size: 12px !important;
+}
+@media (max-width: 1000px) {
+  .studio aside {
+    position: absolute;
+    inset: 0 auto 0 0;
+    z-index: 4;
+    width: 300px;
+    max-width: 90%;
+    resize: none;
+    box-shadow: 0 8px 24px #0006;
+  }
+  .studio .dock {
+    inset: 0 0 0 auto;
+    max-width: 95%;
+    width: 340px;
+  }
+  .legacy .core .lab {
+    grid-template-columns: 1fr;
+  }
+  .columns,
+  .hero {
+    grid-template-columns: 1fr;
+  }
+  .hero {
+    padding: 0 0 24px;
+  }
+}
+@media (max-width: 640px) {
+  .studio .dock {
+    inset: auto 0 0;
+    max-height: 75%;
+    width: 100%;
+    max-width: 100%;
+    border-top: 1px solid var(--border);
+    border-radius: 14px 14px 0 0;
+  }
+  .line,
+  .studio header {
+    gap: 4px;
+    padding: 8px;
+    flex-wrap: wrap;
+  }
+  .studio header .grow {
+    flex-basis: 40%;
+  }
+  .studio header small {
+    order: 5;
+    flex: 1;
+  }
+  .tabs {
+    flex-wrap: nowrap;
+  }
+  .tabs button {
+    font-size: 13px;
+    padding: 8px 5px;
+  }
+  .tabs svg {
+    display: none;
+  }
+  .tabs .push svg,
+  .tabs button:last-child svg,
+  .tabs [aria-label] svg {
+    display: block;
+  }
+  .studio button {
+    min-height: 40px;
+  }
+  .report,
+  .legacy,
+  .panel {
+    padding: 12px;
+  }
+  .site .wrap {
+    padding: 24px 14px;
+  }
+  .site header span {
+    display: none;
+  }
+  .site header {
+    justify-content: space-between;
+  }
+  .studio table {
+    font-size: 12px;
+  }
+  .legacy .lab > * {
+    overflow: auto;
+  }
+}
+
+.site a,.studio a{color:inherit;text-decoration:none}
+.site .row>select{flex-shrink:0;min-width:110px}
+.dock fieldset{border:0;border-top:1px solid var(--border)}
+.dock legend{padding-right:10px;font-weight:600}
+.site button,.studio button{font-family:inherit}
+.drawing svg text{paint-order:stroke;stroke:#14181e;stroke-width:4px}
+@media(max-width:640px){
+ .drawing svg text{font-size:24px}
+ .studio header small{font-size:13px}
+ .studio header .grow{flex-basis:36%}
+}
+
+.studio header{column-gap:10px}
+.studio footer>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(215px,100%),1fr));gap:12px}
+@media(max-width:640px){
+ .studio .dock{max-height:84%}
+ .studio .dock .stack{gap:12px}
+ .studio header .grow{flex-basis:44%}
+ .studio footer>div{display:block}
+ .studio footer{max-height:25vh}
+}
