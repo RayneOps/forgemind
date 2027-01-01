@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { client, type Case, type Run } from "@/lib/core";
 import { download, round, type Snapshot, type Assembly } from "@/lib/assembly";
 import { Circuit, Mesh } from "./ExperimentView";
+import { LinearResults, type NetworkResult } from "./LinearResults";
 import { Drawing } from "./Drawing";
 
 export function Checks({ snapshot }: { snapshot?: Snapshot | null }) {
@@ -130,10 +131,19 @@ export function Evidence({
         ))}
       {view === "Simulation" && (
         <>
-          {cases.length && snapshot ? (
+          {run && "nodes_V" in run ? (
+            <LinearResults data={run as Run & NetworkResult} />
+          ) : cases.length && snapshot ? (
             <>
-              <Circuit chartOnly d={snapshot.designs.circuit} items={[...cases].sort((a,b)=>
-                Number(b.kOhm===(run?.selected??run?.closest))-Number(a.kOhm===(run?.selected??run?.closest)))}/>
+              <Circuit
+                chartOnly
+                d={snapshot.designs.circuit}
+                items={[...cases].sort(
+                  (a, b) =>
+                    Number(b.kOhm === (run?.selected ?? run?.closest)) -
+                    Number(a.kOhm === (run?.selected ?? run?.closest)),
+                )}
+              />
               <p>
                 {run?.selected
                   ? "Selected " + run.selected + " kΩ"
@@ -190,6 +200,27 @@ export function Evidence({
           ) : (
             <p>Run a supported circuit to see its evidence.</p>
           )}
+        </>
+      )}
+      {view === "Evidence" && snapshot?.system && (
+        <>
+          <h3>System · {snapshot.system.state}</h3>
+          <p>{snapshot.system.scope}</p>
+          {snapshot.system.rows.map((r) => (
+            <article className="check" key={r.name}>
+              <strong>
+                {r.name} · {r.state}
+                {r.required ? "" : " · optional"}
+              </strong>
+              <p>
+                {r.detail}{" "}
+                {r.margin != null
+                  ? "Margin " + round(r.margin) + " " + r.unit
+                  : ""}
+              </p>
+              <small>{r.source}</small>
+            </article>
+          ))}
         </>
       )}
       <Checks snapshot={snapshot} />

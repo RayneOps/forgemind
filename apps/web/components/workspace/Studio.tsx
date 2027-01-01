@@ -27,6 +27,8 @@ import {
 } from "@/lib/assembly";
 import Legacy from "./Legacy";
 import { Inspector, Differences } from "./Inspector";
+import { Bench } from "./Bench";
+import { BoardView } from "./BoardView";
 import { Schematic } from "./Schematic";
 import { Evidence, Checks } from "./Evidence";
 
@@ -43,6 +45,8 @@ const tools = {
 };
 const views = {
   Schematic: CircuitBoard,
+  Board: CircuitBoard,
+  Bench: Activity,
   Mechanical: Box,
   Simulation: Activity,
   Evidence: Files,
@@ -497,8 +501,24 @@ export default function Studio({
                     Local task planning only. No execution or provider calls.
                   </p>
                 )}
-                <Legacy projectId={project} activeTab={view as keyof typeof tools} />
+                <Legacy
+                  projectId={project}
+                  activeTab={view as keyof typeof tools}
+                />
               </div>
+            ) : view === "Bench" ? (
+              visible ? (
+                <Bench
+                  key={visible.id}
+                  base={base}
+                  sid={visible.id}
+                  history={!!past}
+                />
+              ) : (
+                <p>Save a revision before recording evidence.</p>
+              )
+            ) : view === "Board" ? (
+              <BoardView a={a} edit={edit} base={base} sid={visible?.id} />
             ) : view === "Schematic" ? (
               a.parts.length ? (
                 <Schematic {...editor} />
@@ -534,6 +554,31 @@ export default function Studio({
             ) : ["Parts", "Connections"].includes(view) ? (
               <div className="stack pad">
                 <h2>{view}</h2>
+                {view === "Connections" && (
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Net</th>
+                        <th>Junction members</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {Array.from(new Set(a.pins.map((c) => c.net))).map(
+                        (net) => (
+                          <tr key={net}>
+                            <td>{net}</td>
+                            <td>
+                              {a.pins
+                                .filter((c) => c.net === net)
+                                .map((c) => c.pin)
+                                .join(" ↔ ")}
+                            </td>
+                          </tr>
+                        ),
+                      )}
+                    </tbody>
+                  </table>
+                )}
                 {a.parts.map((p) => (
                   <button key={p.ref} onClick={() => inspect(p.ref)}>
                     {p.ref} · {p.kind} ·{" "}
@@ -569,6 +614,14 @@ export default function Studio({
                 )}
                 {visible && (
                   <div className="row wraprow pad">
+                    {!past && view === "Evidence" && (
+                      <button
+                        disabled={active || busy}
+                        onClick={() => act(() => run())}
+                      >
+                        Run system checks
+                      </button>
+                    )}
                     <button onClick={() => act(archive)}>Export project</button>
                     {!past &&
                       Object.keys(visible.designs).map((k) => (

@@ -1,8 +1,13 @@
 import type { Design } from "./core";
 export type Box = { length: number; width: number; height: number };
 export type Board = Box & { clearance: number };
-export type Shell = Box & { wall: number; floor: number };
+export type Shell = Box & {
+  features?: { pitch?: number | null; opening?: number | null };
+  wall: number;
+  floor: number;
+};
 export type Part = {
+  rotation?: number;
   kind: string;
   ref: string;
   values: number[];
@@ -11,6 +16,15 @@ export type Part = {
   y: number;
 };
 export type Assembly = {
+  thermal?: {
+    ambient_C?: number | null;
+    resistance_K_W?: number | null;
+    limit_C?: number | null;
+  } | null;
+  layout?: Layout | null;
+  dc_band?: { low: number; high: number } | null;
+  linear?: boolean;
+  duration_ms?: number | null;
   parts: Part[];
   pins: { pin: string; net: string }[];
   target: Record<string, number> | null;
@@ -29,6 +43,19 @@ export type Check = {
   files?: { format: string }[];
 };
 export type Snapshot = {
+  system?: {
+    state: string;
+    scope: string;
+    rows: {
+      name: string;
+      state: string;
+      required: boolean;
+      detail: string;
+      source?: string;
+      unit: string;
+      margin: number | null;
+    }[];
+  };
   id: string;
   number: number;
   assembly: Assembly;
@@ -76,3 +103,20 @@ export function download(file: Blob, name: string) {
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
+
+export type Place = {
+  ref: string;
+  x: number;
+  y: number;
+  angle: number;
+  locked: boolean;
+};
+export type Track = { start: string; end: string; bend: string };
+export type Layout = {
+  version: string;
+  gap: number;
+  thickness: number;
+  places: Place[];
+  tracks: Track[];
+  keepouts: number[][];
+};

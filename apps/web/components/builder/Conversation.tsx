@@ -138,7 +138,13 @@ export function Conversation({
           project: project || null,
           parent: thread.parent,
           draft: await draftDigest(draft),
-          artifact: ["Mechanical", "Evidence", "Simulation"].includes(artifact)
+          artifact: [
+            "Bench",
+            "Board",
+            "Mechanical",
+            "Evidence",
+            "Simulation",
+          ].includes(artifact)
             ? artifact
             : "Schematic",
         },
@@ -336,7 +342,10 @@ export function Conversation({
             {[
               ["Classroom sensor", sensor],
               ["Solar panel", solar],
-              ["Voltage divider", "Build an unloaded divider"],
+              [
+                "Loaded divider",
+                "Build a loaded divider with a 5 V source, 1 kΩ upper resistor, 1 kΩ lower resistor and 1 kΩ load.",
+              ],
             ].map(([name, message], i) => (
               <button
                 key={name}

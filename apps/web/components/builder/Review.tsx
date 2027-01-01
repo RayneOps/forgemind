@@ -8,6 +8,11 @@ import {
 } from "@/lib/builder";
 import type { Diff } from "@/lib/assembly";
 const units: Record<string, string> = {
+  low: "DC lower bound (V)",
+  high: "DC upper bound (V)",
+  ambient_C: "Ambient (°C)",
+  limit_C: "Maximum (°C)",
+  resistance_K_W: "Thermal resistance (K/W)",
   lower_V: "Minimum voltage (V)",
   upper_V: "Maximum voltage (V)",
   initial_V: "Initial voltage (V)",
@@ -23,6 +28,7 @@ function label(name: string) {
     ["length", "width", "height", "wall", "floor", "clearance"].includes(field)
   )
     return area + " " + field + " (mm)";
+  if (/^parts\.R\w+\.values$/.test(name)) return field + " resistance (kΩ)";
   if (/^parts\.C\d+\.values$/.test(name)) return field + " capacitance (µF)";
   return name.replaceAll(".", " ").replaceAll("_", " ");
 }
@@ -59,8 +65,16 @@ export function Changes({
                 {label(k)}
               </label>
             </td>
-            <td>{String(a ?? "—")}</td>
-            <td>{String(b ?? "—")}</td>
+            <td>
+              {typeof a === "object" && a !== null
+                ? JSON.stringify(a)
+                : String(a ?? "—")}
+            </td>
+            <td>
+              {typeof b === "object" && b !== null
+                ? JSON.stringify(b)
+                : String(b ?? "—")}
+            </td>
           </tr>
         ))}
       </tbody>

@@ -32,17 +32,23 @@ export function Inspector({ a, edit, lib, selected, select }: Editor) {
   }
   function add(kind: string) {
     const prefix = (
-      { source: "V", capacitor: "C", resistor: "R", ground: "G" } as Record<
-        string,
-        string
-      >
+      {
+        source: "V",
+        capacitor: "C",
+        resistor: "R",
+        ground: "G",
+        load: "RL",
+        connector: "J",
+      } as Record<string, string>
     )[kind];
     let i = 1;
     while (a.parts.some((p) => p.ref === prefix + i)) i++;
     const part = {
       ref: prefix + i,
       kind,
-      values: [kind === "ground" ? 0 : kind === "source" ? 5 : 10],
+      values: [
+        ["ground", "connector"].includes(kind) ? 0 : kind === "source" ? 5 : 10,
+      ],
       tolerance: 0,
       x: 280,
       y: 200,
@@ -83,6 +89,41 @@ export function Inspector({ a, edit, lib, selected, select }: Editor) {
   return (
     <>
       <h3>Ideal parts</h3>
+      <label>
+        <input
+          type="checkbox"
+          disabled={!!a.target}
+          checked={!!a.linear}
+          onChange={(e) => edit({ ...a, linear: e.target.checked })}
+        />{" "}
+        Linear network
+      </label>
+      {a.linear && (
+        <label>
+          Transient duration (ms) · grounded capacitors initially at 0 V
+          <input
+            type="number"
+            value={a.duration_ms ?? ""}
+            onChange={(e) =>
+              edit({
+                ...a,
+                duration_ms: e.target.value ? Number(e.target.value) : null,
+              })
+            }
+          />
+        </label>
+      )}
+      {p && (
+        <button
+          onClick={() => update({ rotation: ((p.rotation || 0) + 90) % 360 })}
+        >
+          Rotate {p.ref} 90°
+        </button>
+      )}
+      <p>
+        Matching net labels join pins. Clear a name to disconnect. Crossings
+        alone are open.
+      </p>
       <div className="row wraprow">
         {Object.keys(lib.catalogue).map((k) => (
           <button key={k} onClick={() => add(k)}>
@@ -108,7 +149,7 @@ export function Inspector({ a, edit, lib, selected, select }: Editor) {
           <legend>
             {p.ref} · {p.kind}
           </legend>
-          {p.kind !== "ground" && (
+          {!["ground", "connector"].includes(p.kind) && (
             <label>
               Values ({lib.catalogue[p.kind].unit})
               <input
@@ -123,7 +164,7 @@ export function Inspector({ a, edit, lib, selected, select }: Editor) {
               />
             </label>
           )}
-          {["capacitor", "resistor"].includes(p.kind) && (
+          {["capacitor", "resistor", "load"].includes(p.kind) && (
             <label>
               Tolerance (%)
               <input
@@ -183,8 +224,41 @@ export function Inspector({ a, edit, lib, selected, select }: Editor) {
           </button>
         </fieldset>
       )}
+      <details>
+        <summary>Thermal estimate</summary>
+        {(["ambient_C", "resistance_K_W", "limit_C"] as const).map((key, i) => (
+          <label key={key}>
+            {["Ambient (°C)", "Thermal resistance (K/W)", "Maximum (°C)"][i]}
+            <input
+              type="number"
+              step="any"
+              value={a.thermal?.[key] ?? ""}
+              onChange={(ev) =>
+                edit({
+                  ...a,
+                  thermal: {
+                    ...a.thermal,
+                    [key]: ev.target.value ? Number(ev.target.value) : null,
+                  },
+                })
+              }
+            />
+          </label>
+        ))}
+        <p>Maximum makes this check required. Steady nominal DC losses only.</p>
+      </details>
       {group("target", "Voltage target")}
-      {!a.target && (
+      {a.target && (
+        <button onClick={() => edit({ ...a, target: null })}>
+          Remove RC target
+        </button>
+      )}
+      {a.dc_band && (
+        <button onClick={() => edit({ ...a, dc_band: null })}>
+          Remove DC requirement
+        </button>
+      )}
+      {!a.target && !a.linear && (
         <button onClick={() => edit({ ...a, target: lib.templates.rc.target })}>
           Add RC target
         </button>

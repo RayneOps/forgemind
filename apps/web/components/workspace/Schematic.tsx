@@ -13,10 +13,15 @@ export function Schematic({ a, lib, selected, select, edit }: Editor) {
   for (const p of a.parts) {
     const terminals = lib.catalogue[p.kind].terminals;
     terminals.forEach((t, i) => {
-      const vertical = p.kind !== "resistor",
+      const vertical = !["resistor", "load"].includes(p.kind),
         delta = terminals.length === 1 ? 0 : i ? 32 : -32;
       const key = p.ref + "." + t,
-        point = [p.x + (vertical ? 0 : delta), p.y + (vertical ? delta : 0)];
+        angle =
+          ((p.rotation || 0) * Math.PI) / 180 + (vertical ? Math.PI / 2 : 0),
+        point = [
+          p.x + Math.round(delta * Math.cos(angle)),
+          p.y + Math.round(delta * Math.sin(angle)),
+        ];
       pins.set(key, point);
       const net = a.pins.find((c) => c.pin === key)?.net;
       if (net) nets.set(net, [...(nets.get(net) || []), point]);
@@ -95,6 +100,9 @@ export function Schematic({ a, lib, selected, select, edit }: Editor) {
                     fill="none"
                   />
                 ))}
+                {points.length > 2 && (
+                  <circle cx={x} cy={y} r="6" fill="var(--link)" />
+                )}
                 <text x={x + 44} y={y - 12} fill="#9bc4ff" fontSize="16">
                   {net}
                 </text>
@@ -121,9 +129,22 @@ export function Schematic({ a, lib, selected, select, edit }: Editor) {
                 height="76"
                 rx="6"
                 fill="transparent"
-                stroke={selected === p.ref ? "#508ff5" : "transparent"}
+                stroke={
+                  lib.catalogue[p.kind].terminals.some(
+                    (t) => !a.pins.find((c) => c.pin === p.ref + "." + t),
+                  )
+                    ? "var(--warning)"
+                    : selected === p.ref
+                      ? "#508ff5"
+                      : "transparent"
+                }
               />
-              <g stroke="#e6edf8" strokeWidth="3" fill="none">
+              <g
+                transform={"rotate(" + (p.rotation || 0) + ")"}
+                stroke="#e6edf8"
+                strokeWidth="3"
+                fill="none"
+              >
                 {p.kind === "source" ? (
                   <>
                     <circle r="25" />
@@ -134,14 +155,22 @@ export function Schematic({ a, lib, selected, select, edit }: Editor) {
                     d={
                       p.kind === "ground"
                         ? "M0 0v10 M-20 10h40 M-13 17h26 M-6 24h12"
-                        : p.kind === "capacitor"
-                          ? "M0 -32V-6 M-25 -6h50 M-25 6h50 M0 6V32"
-                          : "M-32 0h6l5 -11 10 22 10 -22 10 22 10 -22 7 11h6"
+                        : p.kind === "connector"
+                          ? "M0 -32v17h8v-8 M0 32v-17h8v8"
+                          : p.kind === "capacitor"
+                            ? "M0 -32V-6 M-25 -6h50 M-25 6h50 M0 6V32"
+                            : "M-32 0h6l5 -11 10 22 10 -22 10 22 10 -22 7 11h6"
                     }
                   />
                 )}
               </g>
-              <text fill="white" fontSize="18" x={p.kind==="source"?-56:0} textAnchor="middle" y="60">
+              <text
+                fill="white"
+                fontSize="18"
+                x={p.kind === "source" ? -56 : 0}
+                textAnchor="middle"
+                y="60"
+              >
                 {p.ref}{" "}
                 {p.kind !== "ground" &&
                   p.values.join(" / ") + " " + lib.catalogue[p.kind].unit}
