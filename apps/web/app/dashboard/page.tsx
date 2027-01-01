@@ -1,191 +1,220 @@
 "use client";
-import { useEffect, useState } from "react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { Pencil, Trash2, ArrowUpRight } from "lucide-react";
-import AppShell, { Account } from "@/components/workspace/AppShell";
-import {
-  listProjects,
-  listDomains,
-  createProject,
-  updateProject,
-  deleteProject,
-  type Domain,
-  type Project,
-} from "@/lib/api";
+import { useEffect, useState, useCallback } from "react";
+import { PanelLeft, Columns2 } from "lucide-react";
+import { listProjects, type Project } from "@/lib/api";
+import AppShell from "@/components/workspace/AppShell";
+import Studio from "@/components/workspace/Studio";
+import { Library } from "@/components/builder/Library";
+import { Conversation } from "@/components/builder/Conversation";
+import { useAuth } from "@/lib/auth-context";
 
-function Projects() {
-  const router = useRouter();
+function Home() {
+  const { user } = useAuth();
   const [rows, set] = useState<Project[]>([]),
-    [domains, load] = useState<Domain[]>([]),
+    [project, select] = useState(""),
+    [rail, toggle] = useState(false),
     [error, warn] = useState("");
-  const [search, filter] = useState(""),
-    [sort, order] = useState("Recent"),
-    [busy, wait] = useState(false);
-  const [title, name] = useState(""),
-    [sample, choose] = useState(false),
-    [ready, done] = useState(false);
-  useEffect(() => {
-    listProjects()
-      .then(set)
-      .catch((e) => warn(e.message))
-      .finally(() => done(true));
-    listDomains()
-      .then(load)
-      .catch((e) => warn(e.message));
+  const [view, show] = useState("chat"),
+    [artifact, focus] = useState("Schematic"),
+    [sid, revision] = useState(""),
+    [version, update] = useState(0),
+    [chatRevision, reloadEditor] = useState(0),
+    [epoch, reset] = useState(0);
+  const [width, resize] = useState(38);
+  const refresh = useCallback(async () => {
+    set(await listProjects());
   }, []);
-  const visible = rows
-    .filter((p) => p.title.toLowerCase().includes(search.toLowerCase()))
-    .sort((a, b) =>
-      sort === "Recent"
-        ? Date.parse(b.updated_at) - Date.parse(a.updated_at)
-        : a.title.localeCompare(b.title),
-    );
-  async function change(p: Project, remove = false) {
-    try {
-      if (remove) {
-        if (!confirm("Delete " + p.title + " from projects?")) return;
-        await deleteProject(p.id);
-        set(rows.filter((x) => x.id !== p.id));
-      } else {
-        const title = prompt("Rename project", p.title)?.trim();
-        if (!title) return;
-        const updated = await updateProject(p.id, { title });
-        set(rows.map((x) => (x.id === p.id ? updated : x)));
-      }
-    } catch (e) {
-      warn(String(e));
+  const key = "builder-view:" + user?.id + ":";
+  useEffect(() => {
+    const restore = () => {
+      const q = new URLSearchParams(location.search),
+        id = q.get("project") || "";
+      select(id);
+      show(q.has("view") ? "work" : "chat");
+      focus(q.get("view") || sessionStorage.getItem(key + id) || "Schematic");
+      revision(q.get("revision") || "");
+      toggle(
+        window.innerWidth > 900 &&
+          !q.has("view") &&
+          localStorage.getItem(key + "rail") !== "closed",
+      );
+    };
+    Promise.resolve().then(() => {
+      restore();
+      refresh().catch((e) => warn(String(e)));
+    });
+    window.addEventListener("popstate", restore);
+    const narrow = () => {
+      if (window.innerWidth < 1150) show((v) => (v === "split" ? "chat" : v));
+      if (window.innerWidth < 900) toggle(false);
+    };
+    window.addEventListener("resize", narrow);
+    return () => {
+      window.removeEventListener("popstate", restore);
+      window.removeEventListener("resize", narrow);
+    };
+  }, [refresh, key]);
+  function go(id: string) {
+    if (!id) {
+      const promptKey = "prompt:" + user?.id + ":";
+      sessionStorage.removeItem(promptKey);
+      sessionStorage.removeItem(promptKey + ":send");
     }
+    select(id);
+    show("chat");
+    reset((n) => n + 1);
+    revision("");
+    focus(sessionStorage.getItem(key + id) || "Schematic");
+    toggle(
+      window.innerWidth > 900 &&
+        localStorage.getItem(key + "rail") !== "closed",
+    );
+    history.pushState(
+      null,
+      "",
+      "/dashboard" + (id ? "?project=" + encodeURIComponent(id) : ""),
+    );
   }
+  function open(name: string, id = "") {
+    toggle(false);
+    focus(name);
+    revision(id);
+    show("work");
+    sessionStorage.setItem(key + project, name);
+    history.pushState(
+      null,
+      "",
+      "/dashboard?" +
+        new URLSearchParams({
+          project,
+          view: name,
+          ...(id ? { revision: id } : {}),
+        }),
+    );
+  }
+  const current = rows.find((r) => r.id === project);
   return (
-    <main className="site">
-      <Account />
-      <div className="wrap stack">
-        <h1>Projects</h1>
-        {error && <p role="alert">{error}</p>}
-        <section className="columns">
-          <div className="stack">
-            <div className="row">
-              <input
-                aria-label="Search projects"
-                placeholder="Search projects"
-                value={search}
-                onChange={(e) => filter(e.target.value)}
-              />
-              <select
-                aria-label="Sort projects"
-                value={sort}
-                onChange={(e) => order(e.target.value)}
-              >
-                <option>Recent</option>
-                <option>Name</option>
-              </select>
-            </div>
-            {!visible.length && (
-              <p className="pad">
-                {!ready
-                  ? "Loading projects…"
-                  : search
-                    ? "No matching projects."
-                    : "Start your first project with a goal or explore the classroom example."}
-              </p>
-            )}
-            {visible.map((p) => (
-              <div className="line" key={p.id}>
-                <Link href={"/workspace/" + p.id} className="grow">
-                  <strong>
-                    {p.title} <ArrowUpRight size={14} />
-                  </strong>
-                  <p>
-                    {p.status} · Modified{" "}
-                    {new Date(p.updated_at).toLocaleString()}
-                  </p>
-                </Link>
-                <button
-                  aria-label={"Rename " + p.title}
-                  onClick={() => change(p)}
-                >
-                  <Pencil />
-                </button>
-                <button
-                  aria-label={"Delete " + p.title}
-                  onClick={() => change(p, true)}
-                >
-                  <Trash2 />
-                </button>
-              </div>
-            ))}
-          </div>
-          <form
-            className="panel stack"
-            onSubmit={async (e) => {
-              e.preventDefault();
-              wait(true);
-              const f = new FormData(e.currentTarget);
-              try {
-                const p = await createProject({
-                  title: title.trim(),
-                  description: String(f.get("goal")),
-                  domain: String(f.get("domain")) || undefined,
-                });
-                router.push("/workspace/" + p.id + (sample ? "?sample=1" : ""));
-              } catch (err) {
-                warn(String(err));
-                wait(false);
-              }
+    <main className="builder">
+      {rail && (
+        <Library rows={rows} active={project} go={go} refresh={refresh} />
+      )}
+      <div className="stage">
+        <header className="builder-head">
+          <button
+            aria-label="Projects menu"
+            onClick={() => {
+              toggle(!rail);
+              localStorage.setItem(key + "rail", rail ? "closed" : "open");
             }}
           >
-            <h2>New project</h2>
-            <div className="row">
-              {["Blank", "Classroom example"].map((v, i) => (
-                <button
-                  type="button"
-                  key={v}
-                  aria-pressed={sample === !!i}
-                  onClick={() => {
-                    choose(!!i);
-                    name(i ? "Classroom sensor" : "");
-                  }}
-                >
-                  {v}
-                </button>
-              ))}
-            </div>
-            {sample && (
-              <p>
-                Synthetic RC circuit and board envelope. Review dimensions and
-                assumptions before saving.
-              </p>
-            )}
-            <label>
-              Project name
-              <input
-                required
-                placeholder="e.g. Design a sensor"
-                value={title}
-                onChange={(e) => name(e.target.value)}
+            <PanelLeft />
+          </button>
+          {project ? (
+            <>
+              <strong title={current?.title}>
+                {current?.title || "Project"}
+              </strong>
+              <button
+                aria-pressed={view === "chat"}
+                onClick={() => go(project)}
+              >
+                Conversation
+              </button>
+              <button
+                aria-pressed={view === "work"}
+                onClick={() => open(artifact)}
+              >
+                Workspace
+              </button>
+              <button
+                className="split-button"
+                aria-label="Split view"
+                aria-pressed={view === "split"}
+                onClick={() => {
+                  toggle(false);
+                  revision("");
+                  show("split");
+                }}
+              >
+                <Columns2 />
+              </button>
+            </>
+          ) : (
+            !rail && <strong>ForgeMind</strong>
+          )}
+        </header>
+        {error && <p role="alert">{error}</p>}
+        <div className={"panes " + view}>
+          {view !== "work" && (
+            <div style={{ width: view === "split" ? width + "%" : "100%" }}>
+              <Conversation
+                key={project + epoch}
+                project={project}
+                go={go}
+                open={open}
+                refresh={refresh}
+                version={version}
+                artifact={artifact}
+                applied={() => {
+                  reloadEditor((n) => n + 1);
+                  update((n) => n + 1);
+                }}
               />
-            </label>
-            <label>
-              Goal (optional)
-              <textarea name="goal" placeholder="What do you want to check?" />
-            </label>
-            <label>
-              Domain (optional)
-              <select name="domain">
-                <option value="">Multidisciplinary</option>
-                {domains.map((d) => (
-                  <option key={d.id} value={d.id}>
-                    {d.name} · {d.status}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <button className="primary" disabled={!title.trim() || busy}>
-              {busy ? "Creating…" : "Start Project"}
-            </button>
-          </form>
-        </section>
+            </div>
+          )}
+          {view === "split" && (
+            <div
+              role="separator"
+              tabIndex={0}
+              aria-label="Resize conversation"
+              aria-orientation="vertical"
+              onKeyDown={(e) => {
+                if (e.key.startsWith("Arrow"))
+                  resize(
+                    Math.min(
+                      58,
+                      Math.max(28, width + (e.key === "ArrowLeft" ? -2 : 2)),
+                    ),
+                  );
+              }}
+              onPointerDown={(e) =>
+                e.currentTarget.setPointerCapture(e.pointerId)
+              }
+              onPointerMove={(e) => {
+                if (e.currentTarget.hasPointerCapture(e.pointerId))
+                  resize(
+                    Math.min(
+                      58,
+                      Math.max(28, (e.clientX / window.innerWidth) * 100),
+                    ),
+                  );
+              }}
+            />
+          )}
+          {view !== "chat" && project && (
+            <Studio
+              key={project + artifact + sid + chatRevision}
+              project={project}
+              initial={artifact}
+              revision={sid}
+              embedded
+              onView={(name) => {
+                sessionStorage.setItem(key + project, name);
+                if (view === "work")
+                  history.replaceState(
+                    null,
+                    "",
+                    "/dashboard?" +
+                      new URLSearchParams({ project, view: name }),
+                  );
+              }}
+              onSave={() => {
+                update((n) => n + 1);
+                void refresh();
+              }}
+            />
+          )}
+        </div>
       </div>
     </main>
   );
@@ -193,7 +222,7 @@ function Projects() {
 export default function Dashboard() {
   return (
     <AppShell>
-      <Projects />
+      <Home />
     </AppShell>
   );
 }

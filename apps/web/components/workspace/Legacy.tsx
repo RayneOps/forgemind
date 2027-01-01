@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState, useCallback } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth-context";
 
 import {
@@ -1906,11 +1906,10 @@ function RequirementsTab({ projectId }: { projectId: string }) {
   );
 }
 
-export default function Legacy({ activeTab }: { activeTab: WorkspaceTab }) {
-  const params = useParams();
+export default function Legacy({ activeTab, projectId }: { activeTab: WorkspaceTab; projectId: string }) {
   const router = useRouter();
   const { user } = useAuth();
-  const projectId = params.projectId as string;
+
 
   const [project, setProject] = useState<Project | null>(null);
   const [artifacts, setArtifacts] = useState<Artifact[]>([]);

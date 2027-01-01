@@ -13,6 +13,7 @@ import {
   ChevronDown,
 } from "lucide-react";
 import Link from "next/link";
+import { draftKey } from "@/lib/builder";
 import { useAuth } from "@/lib/auth-context";
 import { request, getProject, type Project } from "@/lib/api";
 import { client } from "@/lib/core";
@@ -55,10 +56,26 @@ const examples = [
 ];
 const running = ["waiting", "queued", "running"];
 
-export default function Studio({ project }: { project: string }) {
+export default function Studio({
+  project,
+  initial,
+  revision,
+  embedded,
+  onView,
+  onSave,
+}: {
+  project: string;
+  initial?: string;
+  revision?: string;
+  embedded?: boolean;
+  onView?: (name: string) => void;
+  onSave?: () => void;
+}) {
   const { user } = useAuth(),
     base = "/projects/" + project + "/snapshots",
     prefs = "studio-" + user?.id;
+  const draftStorage = draftKey(user!.id, project);
+  const [conflict, flagConflict] = useState(false);
   const [info, setInfo] = useState<Project>(),
     [lib, set] = useState<Library>(),
     [draft, change] = useState<Assembly>();
@@ -96,12 +113,39 @@ export default function Studio({ project }: { project: string }) {
         explore(!small() && (saved.left ?? true));
         dock(!small() && (saved.right ?? true));
         toggle(saved.tray ?? true);
-        if (!l.current && new URLSearchParams(location.search).has("sample"))
+        const pending = sessionStorage.getItem(draftStorage);
+        if (
+          initial &&
+          (initial in views ||
+            initial in tools ||
+            ["Parts", "Connections"].includes(initial))
+        )
+          show(initial);
+        if (revision && revision !== l.current?.id) {
+          request<Snapshot>(base + "/" + revision)
+            .then(reopen)
+            .catch((e) => warn(e.message));
+        } else if (pending) {
+          const local = JSON.parse(pending);
+          change(local.assembly);
+          flagConflict(local.parent !== (l.current?.id || null));
+        } else if (
+          !l.current &&
+          new URLSearchParams(location.search).has("sample")
+        )
           change(l.templates.sensor);
         if (location.hash === "#core") show("core");
       })
       .catch((e) => warn(e.message));
-  }, [base, project, prefs]);
+  }, [base, project, prefs, draftStorage, initial, revision]);
+  useEffect(() => {
+    if (!lib || past || !draft || conflict) return;
+    sessionStorage.setItem(
+      draftStorage,
+      JSON.stringify({ parent: lib.current?.id || null, assembly: draft }),
+    );
+    window.dispatchEvent(new Event("assembly-edit"));
+  }, [lib, draft, draftStorage, past, conflict]);
   useEffect(() => {
     if (lib && !small())
       localStorage.setItem(prefs, JSON.stringify({ left, right, tray }));
@@ -120,7 +164,10 @@ export default function Studio({ project }: { project: string }) {
       if (live) timer = setTimeout(poll, 1100);
     }
     timer = setTimeout(poll, 1100);
-    return () => { live = false; clearTimeout(timer); };
+    return () => {
+      live = false;
+      clearTimeout(timer);
+    };
   }, [active, base]);
   useEffect(() => {
     let live = true;
@@ -163,6 +210,11 @@ export default function Studio({ project }: { project: string }) {
     undoStack([...before, a]);
   }
   function reset() {
+    if (draft) {
+      sessionStorage.removeItem(draftStorage);
+      window.dispatchEvent(new Event("assembly-edit"));
+    }
+    flagConflict(false);
     change(undefined);
     review(undefined);
     reopen(undefined);
@@ -173,12 +225,17 @@ export default function Studio({ project }: { project: string }) {
   }
   function open(name: string) {
     show(name);
-    if (small()) { explore(false); dock(false); }
-    history.replaceState(
-      null,
-      "",
-      location.pathname + (name === "core" ? "#core" : ""),
-    );
+    if (small()) {
+      explore(false);
+      dock(false);
+    }
+    onView?.(name);
+    if (!embedded)
+      history.replaceState(
+        null,
+        "",
+        location.pathname + (name === "core" ? "#core" : ""),
+      );
   }
   function inspect(id: string) {
     select(id);
@@ -213,6 +270,7 @@ export default function Studio({ project }: { project: string }) {
     });
     set(await request<Library>(base));
     reset();
+    onSave?.();
     if (small()) dock(false);
   }
   async function run(only?: string) {
@@ -243,7 +301,9 @@ export default function Studio({ project }: { project: string }) {
   if (!lib || !a)
     return (
       <main className="site pad">
-        <Link href="/dashboard">Projects</Link>
+        {!embedded && (
+          <Link href={"/dashboard?project=" + project}>Conversation</Link>
+        )}
         <p role="status">{error || "Loading workspace…"}</p>
       </main>
     );
@@ -280,8 +340,10 @@ export default function Studio({ project }: { project: string }) {
         >
           <PanelLeft />
         </button>
-        <Link href="/dashboard">Projects</Link>
-        <span className="grow">{info?.title}</span>
+        {!embedded && (
+          <Link href={"/dashboard?project=" + project}>Conversation</Link>
+        )}
+        <span className="grow">{embedded ? "" : info?.title}</span>
         <small>
           {snapshot ? "r" + snapshot.number : "New"} ·{" "}
           {past
@@ -307,7 +369,7 @@ export default function Studio({ project }: { project: string }) {
           ) : draft ? (
             <button
               className="primary"
-              disabled={busy || active}
+              disabled={busy || active || conflict}
               onClick={() => act(() => save())}
             >
               Save revision
@@ -333,30 +395,36 @@ export default function Studio({ project }: { project: string }) {
         </button>
       </header>
       {error && <div role="alert">{error}</div>}
+      {conflict && (
+        <div role="alert">
+          Saved revision changed. Your local draft is preserved. Review it
+          before replacing the newer design.{" "}
+          <button onClick={() => flagConflict(false)}>
+            Use draft as replacement
+          </button>
+        </div>
+      )}
       <div className="work">
         {left && (
           <aside className="explorer stack">
             <small>PROJECT</small>
             <nav>
-              {Object.entries(tools).map(([id, label]) => (
-                <button
-                  key={id}
-                  aria-pressed={id === view}
-                  onClick={() => open(id)}
-                >
-                  {label}
-                </button>
-              ))}
+              <details open={legacy}>
+                <summary>Project tools</summary>
+                {Object.entries(tools).map(([id, label]) => (
+                  <button
+                    key={id}
+                    aria-pressed={id === view}
+                    onClick={() => open(id)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </details>
             </nav>
             <small>ASSEMBLY</small>
             <nav>
-              {[
-                "Parts",
-                "Connections",
-                "Mechanical",
-                "Simulation",
-                "Results & files",
-              ].map((n) => (
+              {["Parts", "Connections"].map((n) => (
                 <button
                   key={n}
                   onClick={() => open(n === "Results & files" ? "Evidence" : n)}
@@ -429,7 +497,7 @@ export default function Studio({ project }: { project: string }) {
                     Local task planning only. No execution or provider calls.
                   </p>
                 )}
-                <Legacy activeTab={view as keyof typeof tools} />
+                <Legacy projectId={project} activeTab={view as keyof typeof tools} />
               </div>
             ) : view === "Schematic" ? (
               a.parts.length ? (
@@ -632,7 +700,7 @@ export default function Studio({ project }: { project: string }) {
                           <Differences diff={proposal.diff} />
                           <div className="row">
                             <button
-                              disabled={busy || active}
+                              disabled={busy || active || conflict}
                               onClick={() => act(() => save(proposal))}
                             >
                               Apply

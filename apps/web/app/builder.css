@@ -1,0 +1,593 @@
+body,
+.builder {
+  font:
+    16px/1.55 "Segoe UI",
+    Arial,
+    sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+  font-variant-numeric: tabular-nums;
+}
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+.site h1 {
+  font-size: clamp(30px, 4vw, 44px);
+}
+.site :is(input, select, textarea),
+.studio :is(input, textarea, select),
+.studio .core :is(input, textarea) {
+  background: var(--paper);
+  color: var(--ink);
+}
+.site [aria-pressed="true"],
+.studio [aria-pressed="true"],
+.builder [aria-pressed="true"] {
+  color: var(--link);
+  background: var(--tint);
+  border-color: var(--line);
+}
+.studio .drawing {
+  background-color: var(--canvas);
+  background-image: radial-gradient(var(--grid) 1px, transparent 1px);
+}
+.drawing svg text {
+  stroke: var(--canvas);
+}
+.drawing svg text[fill="white"],
+.report svg text,
+.panel svg text {
+  fill: var(--ink);
+}
+.drawing svg text[fill="#9bc4ff"] {
+  fill: var(--link);
+}
+.drawing svg g[stroke="#e6edf8"] {
+  stroke: var(--ink);
+}
+.studio .legacy .core :is(a, small) {
+  color: var(--link);
+}
+.studio .legacy .core .go {
+  color: white;
+  background: var(--action);
+}
+.studio .legacy .core .lab > * {
+  background: var(--paper);
+  border-color: var(--line);
+}
+.studio .legacy [style*="linear-gradient"] {
+  background: var(--tint) !important;
+  color: var(--ink) !important;
+}
+.studio summary,
+.builder summary {
+  cursor: pointer;
+}
+.studio aside summary {
+  padding: 8px;
+}
+.site .brand svg,
+.studio .brand svg,
+.builder .brand svg {
+  color: var(--link);
+}
+.builder {
+  height: 100dvh;
+  display: flex;
+}
+.builder :is(.rail, .builder-head, .conversation) button,
+.builder :is(.rail, .conversation) :is(input, select) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 14px;
+  line-height: 20px;
+  padding: 8px 12px;
+  min-height: 36px;
+  color: inherit;
+  border-radius: 8px;
+  background: transparent;
+  cursor: pointer;
+  border: 1px solid transparent;
+}
+.builder :is(.rail, .conversation) input,
+.builder :is(.rail, .conversation) select {
+  border-color: var(--line);
+  background: var(--paper);
+  cursor: auto;
+}
+.builder :is(.rail, .builder-head, .conversation) button:hover {
+  background: var(--canvas);
+  border-color: var(--line);
+}
+.builder :is(.rail, .builder-head, .conversation) button[aria-pressed="true"] {
+  background: var(--tint);
+  color: var(--link);
+}
+.builder button:disabled {
+  opacity: 0.55;
+}
+.builder :is(.rail, .builder-head, .conversation) button.primary {
+  background: var(--action);
+  color: white;
+}
+.builder .rail {
+  display: flex;
+  flex-direction: column;
+  width: 238px;
+  flex: none;
+  padding: 20px 14px;
+  gap: 12px;
+  background: var(--canvas);
+  border-right: 1px solid var(--line);
+  font-size: 14px;
+  overflow: auto;
+  z-index: 10;
+}
+.builder .brand {
+  align-self: flex-start;
+  margin: 0 8px 16px;
+  text-decoration: none;
+  color: var(--ink);
+}
+.rail > button,
+.recent > button {
+  justify-content: flex-start !important;
+  text-align: left;
+}
+.rail > button:first-of-type {
+  background: var(--paper);
+  border-color: var(--line);
+  font-weight: 600;
+}
+.rail small {
+  padding: 8px 12px 0;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+}
+.rail p,
+.builder small {
+  color: var(--muted);
+}
+.rail p {
+  padding: 6px 10px;
+  font-size: 13px;
+}
+.recents {
+  flex: 1;
+  overflow: auto;
+  min-height: 96px;
+}
+.recent {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 34px;
+  align-items: start;
+}
+.recent > button {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.recent summary {
+  list-style: none;
+  padding: 8px 6px;
+  color: var(--muted);
+}
+.recent details[open] {
+  grid-column: 1/-1;
+  display: flex;
+  flex-wrap: wrap;
+  background: var(--paper);
+  border-radius: 8px;
+}
+.recent details[open] summary {
+  text-align: right;
+}
+.rail .theme,
+.account {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding-left: 8px;
+}
+.rail > details {
+  padding: 8px;
+}
+.account {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+  overflow-wrap: anywhere;
+}
+.stage,
+.panes,
+.conversation {
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+  display: flex;
+}
+.stage,
+.conversation {
+  flex-direction: column;
+}
+.builder-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 16px;
+  min-height: 58px;
+}
+.builder-head strong {
+  flex: 1;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  font-weight: 600;
+  font-size: 15px;
+}
+.panes > div {
+  min-width: 0;
+  display: flex;
+}
+.panes > .studio {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border-top: 1px solid var(--line);
+}
+.panes.split > .studio aside.explorer {
+  display: none;
+}
+.panes.split > .studio {
+  position: relative;
+}
+.panes.split > .studio .dock {
+  position: absolute;
+  inset: 0 0 0 auto;
+  z-index: 5;
+}
+.panes [role="separator"] {
+  cursor: col-resize;
+  background: var(--line);
+  width: 5px;
+  touch-action: none;
+}
+.panes [role="separator"]:hover {
+  background: var(--link);
+}
+.conversation {
+  width: 100%;
+  height: 100%;
+  overflow: auto;
+}
+.conversation.empty {
+  justify-content: center;
+  padding-bottom: 12vh;
+}
+.measure {
+  width: min(780px, calc(100% - 48px));
+  margin-inline: auto;
+}
+.compose {
+  padding: 12px 0 24px;
+  flex: none;
+}
+.compose h1 {
+  font-size: clamp(24px, 3vw, 34px);
+  letter-spacing: -0.034em;
+  font-weight: 600;
+  text-align: center;
+  line-height: 1.2;
+  margin: 0 0 28px;
+}
+.compose form {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 14px 16px;
+  box-shadow:
+    0 5px 20px #1220390a,
+    0 1px 3px #1220390c;
+}
+.compose form:focus-within {
+  border-color: #89a8eb;
+  box-shadow: 0 0 0 3px #4677f010;
+}
+.compose textarea {
+  width: 100%;
+  display: block;
+  resize: vertical;
+  background: transparent;
+  border: none;
+  color: var(--ink);
+  font: inherit;
+  min-height: 60px;
+  max-height: 24vh;
+  padding: 4px 4px 12px;
+  field-sizing: content;
+}
+.compose textarea:focus-visible {
+  outline: none !important;
+}
+.empty .compose textarea {
+  min-height: 100px;
+}
+.compose textarea::placeholder {
+  color: var(--muted);
+}
+.compose > small {
+  display: block;
+  padding: 0 4px 6px;
+  font-size: 13px;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.compose form .actions {
+  justify-content: space-between;
+}
+.builder .compose form .actions button {
+  border-radius: 50px;
+  min-height: 40px;
+}
+.compose .actions svg {
+  width: 18px;
+  height: 18px;
+}
+.builder .compose form select {
+  color: var(--muted);
+  border: 0;
+  padding-left: 0;
+}
+.samples {
+  margin-top: 20px;
+  justify-content: center;
+  gap: 10px;
+}
+.builder .samples button,
+.builder .output button,
+.builder .proposal button {
+  border-color: var(--line);
+  color: var(--ink);
+}
+.builder .samples button {
+  border-radius: 24px;
+}
+.samples svg,
+.signature svg {
+  color: var(--link);
+}
+.thread {
+  flex: 1;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding-top: 24px;
+}
+.thread article {
+  margin-bottom: 36px;
+  overflow-wrap: anywhere;
+}
+.thread p {
+  white-space: pre-wrap;
+  margin: 8px 0;
+}
+.bubble {
+  width: fit-content;
+  max-width: 88%;
+  margin-left: auto !important;
+  background: var(--canvas);
+  padding: 14px 18px;
+  border-radius: 16px 16px 4px 16px;
+}
+.message-tools {
+  justify-content: flex-end;
+  margin-bottom: 18px;
+  color: var(--muted);
+}
+.builder .message-tools button {
+  font-size: 13px;
+  padding: 4px 8px;
+}
+.signature {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.signature svg {
+  width: 20px;
+}
+.output,
+.proposal {
+  margin-top: 16px;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  font-size: 15px;
+}
+.output .actions,
+.proposal .actions {
+  margin-top: 14px;
+}
+.proposal h3 {
+  font-size: 17px;
+  font-weight: 600;
+}
+.statuses,
+.previews {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.statuses span {
+  background: var(--canvas);
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-size: 13px;
+  text-transform: capitalize;
+}
+.builder .conversation .previews button {
+  flex: 1;
+  min-width: min(220px, 100%);
+  flex-direction: column;
+  background: var(--canvas);
+  margin-top: 10px;
+}
+.previews svg {
+  width: 100%;
+  max-height: 150px;
+}
+.conversation table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  margin: 12px 0;
+  text-align: left;
+  font-size: 14px;
+}
+.conversation td,
+.conversation th {
+  border-bottom: 1px solid var(--line);
+  padding: 8px 4px;
+}
+.conversation td:first-child {
+  text-transform: capitalize;
+}
+.diff {
+  max-height: 300px;
+  overflow: auto;
+}
+.builder .conversation input[type="checkbox"] {
+  vertical-align: middle;
+  min-height: 0;
+}
+[role="alert"] {
+  background: var(--alert);
+  color: var(--warning);
+}
+@media (max-width: 1149px) {
+  .builder .builder-head .split-button {
+    display: none;
+  }
+}
+@media (max-width: 900px) {
+  .builder .rail {
+    position: fixed;
+    inset: 0 auto 0 0;
+    box-shadow: 6px 0 32px #0002;
+  }
+  .builder .rail + .stage .builder-head {
+    padding-left: 242px;
+  }
+  .rail + .stage .builder-head > *:not(:first-child) {
+    display: none;
+  }
+}
+@media (max-width: 600px) {
+  .measure {
+    width: calc(100% - 28px);
+  }
+  .builder-head {
+    gap: 2px;
+    padding: 8px;
+  }
+  .builder .builder-head button {
+    padding: 8px;
+  }
+  .builder-head strong {
+    font-size: 13px;
+  }
+  .conversation.empty {
+    padding-bottom: 4vh;
+  }
+  .compose h1 {
+    font-size: 25px;
+    max-width: 330px;
+    margin: auto auto 24px;
+  }
+  .compose form {
+    padding: 12px;
+  }
+  .samples {
+    gap: 6px;
+  }
+  .builder .samples button {
+    padding: 7px 10px;
+    font-size: 13px;
+  }
+  .bubble {
+    max-width: 96%;
+  }
+  .output,
+  .proposal {
+    padding: 12px;
+  }
+  .thread {
+    padding-top: 8px;
+  }
+  .compose {
+    padding: 8px 0 12px;
+  }
+  .compose textarea {
+    min-height: 44px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    scroll-behavior: auto !important;
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+.site label,
+.studio label {
+  color: var(--muted);
+}
+.builder .previews button > svg {
+  height: 146px;
+  width: 100%;
+  max-width: 300px;
+}
+.builder .previews button > svg text {
+  fill: var(--ink);
+}
+.builder .previews rect[fill="#14181e"] {
+  fill: var(--paper);
+}
+.builder .previews svg text {
+  font-size: 18px;
+}
+.builder .previews svg[aria-label="Recorded voltage over time"] text {
+  font-size: 10px;
+}
+.conversation td:first-child {
+  text-transform: none;
+}
+.studio .legacy input,
+.studio .legacy textarea {
+  color: var(--ink);
+}
+.studio .drawing svg path[stroke="#79a9f5"] {
+  stroke: var(--link);
+}
+@media (max-width: 600px) {
+  .builder .previews button > svg {
+    height: 112px;
+  }
+  .conversation .output {
+    padding: 10px;
+  }
+  .thread article {
+    margin-bottom: 24px;
+  }
+}
