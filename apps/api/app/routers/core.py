@@ -187,7 +187,7 @@ def evidence(rid:str,offset:int=Query(0,ge=0),limit:int=Query(160,ge=1,le=160),c
 def cancel(rid:str,ctx=Depends(scope)):
     db,p=ctx
     j=job(ctx,rid)
-    if db.query(Job).filter_by(id=j.id,status="queued").update(dict(status="cancelled")):
+    if db.query(Job).filter(Job.id==j.id,Job.status.in_(["queued","waiting"])).update(dict(status="cancelled")):
         db.get(Run,rid).active=None
     else:
         db.query(Job).filter_by(id=j.id,status="running").update(dict(status="cancelled"))

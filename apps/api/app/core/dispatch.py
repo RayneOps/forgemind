@@ -59,6 +59,30 @@ def execute(db,j,paths):
         return json.loads((folder/"output.json").read_bytes())
 
 def dispatch(job_id: str):
+    _dispatch(job_id)
+    resume_waiting()
+
+
+def resume_waiting():
+    """Promote the next independent job under the existing unique owner lock."""
+    from sqlalchemy.exc import IntegrityError
+    with SessionLocal() as db:
+        waiting = db.query(Job.id).join(Run,Run.id==Job.id).filter(
+            Job.status=="waiting").order_by(Job.created_at).all()
+        for (jid,) in waiting:
+            try:
+                if not db.query(Job).filter_by(id=jid,status="waiting").update(dict(status="queued")):
+                    db.rollback()
+                    continue
+                db.get(Run,jid).active=db.get(Job,jid).owner_id
+                db.commit()
+            except IntegrityError:
+                db.rollback()
+                continue
+            _dispatch(jid)
+
+
+def _dispatch(job_id: str):
     paths={}
     with SessionLocal() as db:
         if not db.query(Job).filter_by(id=job_id,status="queued").update(
@@ -77,7 +101,12 @@ def dispatch(job_id: str):
             formats=REGISTRY[j.inputs_json["model_id"]][2]
             ids={ext:str(uuid4()) for ext in formats}
             paths={ext:store.path(j.project_id,rev.id,key,ext) for ext,key in ids.items()}
-            result=execute(db,j,paths)
+            source = rev.frozen.get("trace_source")
+            if source:
+                from .snapshots import reassess
+                result = reassess(db, j, source)
+            else:
+                result=execute(db,j,paths)
             run.manifest=environment()|dict(job=j.id,revision=rev.id,created=rev.created,
                 runtime_s=time.monotonic()-start,physical="no physical evidence",catalogue="0.1.0")
             export_start = time.monotonic()
@@ -122,10 +151,26 @@ def dispatch(job_id: str):
                 j.completed_at=datetime.now(timezone.utc)
             db.commit()
             if retry:
-                dispatch(job_id)
+                _dispatch(job_id)
+
+def expire_abandoned(job_id: str, heartbeat: float):
+    """A fast API restart can initially see an orphan with a fresh heartbeat."""
+    with SessionLocal() as db:
+        run = db.get(Run, job_id)
+        if not run or not run.active or run.heartbeat != heartbeat:
+            return
+        if not db.query(Job).filter(Job.id == job_id, Job.status == "running").update(
+            dict(status="failed", logs="Stale heartbeat. Inconclusive.",
+                 completed_at=datetime.now(timezone.utc))
+        ):
+            return
+        run.active = None
+        db.commit()
+    resume_waiting()
+
 
 def recover():
-    from threading import Thread
+    from threading import Thread, Timer
     with SessionLocal() as db:
         for run in db.query(Run).filter(Run.active!=None):
             j=db.get(Job,run.id)
@@ -136,4 +181,11 @@ def recover():
                 if j.status=="running":
                     j.status="failed"
                     j.logs="Stale heartbeat. Inconclusive."
+            elif j.status == "running":
+                # Do not relaunch native work. Only expire an unchanged claim.
+                delay = max(1, run.heartbeat + LIMIT + 6 - time.time())
+                timer = Timer(delay, expire_abandoned, args=(j.id, run.heartbeat))
+                timer.daemon = True
+                timer.start()
         db.commit()
+    Thread(target=resume_waiting,daemon=True).start()
