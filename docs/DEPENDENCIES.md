@@ -1,5 +1,9 @@
 # Local dependency record
 
+**Sprint 3**
+No new production packages. The editor uses browser SVG, existing React and Next.js (MIT), Lucide (ISC), Python standard library ZIP and existing SQLAlchemy and Alembic (MIT). Uvicorn standard includes dotenv support. See [setup](SPRINT_3.md).
+
+
 Python 3.14.3 on Windows, Node 24.14.1. Direct recovery pins in apps/api/requirements.txt. Web uses the original npm lockfile without new packages. Keep original licenses with any redistribution. Binary distribution and transitive license review are pending. No third-party engine is a RayneOps invention.
 
 | Upstream | Installed | License and distribution | Role, risk and fallback |
@@ -17,3 +21,7 @@ No Pint package was installed. The development card only accepts a small alias s
 
 
 Sprint 2 reuses the pinned [HTTPX](https://www.python-httpx.org/) 0.28.1 synchronous client for the opt-in local gateway (BSD-3-Clause, preserve attribution and terms). No new install or lockfile change. Transport errors require explicit offline selection. NumPy and SciPy also supply vector integration, matrix exponentials and the complete elliptic integral. Gateway credentials stay in server environment variables.
+
+## Sprint 3 installation review
+
+Fresh wheel installation of apps/api/requirements.txt succeeded. pip check reported no broken requirements. Importing the API and constructing both sample experiment designs succeeded. Pip flagged yanked CAD packages, including cadquery-ocp-proxy 8.0.1.1.0, with the stated reason that newer releases have licence fixes. The installed pins were preserved for this sprint. Before redistribution, review the exact CAD wheel licences and validate replacement versions against both historical STEP and STL fixtures. The installed frontend toolchain also warned that ESLint 9.39.5 is deprecated. Plan a separate toolchain upgrade with a clean build and lint regression.

@@ -1,5 +1,9 @@
 # Decisions · 30 December 2026
 
+**Sprint 3**
+Reuse experiment revisions by physics signature. Keep the board check derived from reopened geometry. See [architecture](ARCHITECTURE.md).
+
+
 * Extend EngineeringJob with a one-to-one Run and a frozen parent-linked revision. This retains job identity and the first artifact FK. Multiple files are indexed by the immutable result. Nested cases use JSON for this small bounded search. SQL reporting and separate case constraints remain future work.
 * Local opaque files keep downloads private and portable without a cloud account. The filesystem and SQL transaction are separate. Handled failures remove new files. A process crash can leave orphan files. Preserve both stores during backup.
 * The existing build123d 0.13 top-level export functions worked. The defect was the centred cutter and temporary-only output. Reject legacy export requests explicitly. Core is the persistent path.

@@ -1,5 +1,9 @@
 # From click to an engineering file
 
+**Sprint 3**
+Follow [the current runbook](SPRINT_3.md) before startup. Always check the database target first.
+
+
 With both services running, open http://localhost:3000/auth and create a synthetic account. Enter Classroom sensor in the dashboard objective and choose **Start Project**. Core opens by default. Leave the offline example in place, choose Extract example and review the values. Only the five full examples and the documented unit spellings parse offline. Edit the form for other values. The accepted form takes precedence over the original text.
 
 ## Follow the request

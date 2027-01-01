@@ -1,4 +1,8 @@
 # Recovery log
+
+**Sprint 3**
+Added assembly history and the redesigned Studio. See [verification](sprint3/EVIDENCE.md).
+
 2026-12-30 · main 68748e6 · tracked owner DB dirty, excluded. No tracked AGENTS.md. Python 3.14.3, Node 24.14.1, GCC 10.3 x86_64-w64-mingw32. From root `$env:DATABASE_URL='sqlite://'; python -m pytest tests/engineering -q --tb=line` passed 21. From apps/web started npm.cmd run lint, .\node_modules\.bin\tsc.cmd --noEmit and npm.cmd run build. Inspect CAD export before recovery.
 
 ## 15:27-15:35 WAT - recovery and file proof

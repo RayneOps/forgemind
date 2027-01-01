@@ -1,5 +1,9 @@
 # ForgeMind | Local sensor lab
 
+**Sprint 3**
+Start with [Sprint 3](docs/SPRINT_3.md) for the connected classroom sensor, setup, offline demo and tests.
+
+
 ## Sprint 2
 
 [Run the lab, compare solver timings and configure the optional local gateway](docs/SPRINT_2.md). The default is offline. The divider, damped oscillator and pendulum are development examples awaiting human review. The prior sensor demonstration remains in docs/demo.

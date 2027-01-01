@@ -1,5 +1,9 @@
 # Capability register · 31 December 2026
 
+**Sprint 3**
+Connected checks support the synthetic board envelope, RC and unloaded divider. See [model limits](PHYSICS_LIBRARY.md).
+
+
 Use this register in place of the historical alpha status document. Working means observed in the listed scope only.
 
 | Area | Status | Evidence and dependencies |

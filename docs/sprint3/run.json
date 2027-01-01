@@ -1,0 +1,161 @@
+{
+  "baseline": {
+    "commit": "8b101c5c7ca3efefda8d571163c800eeecdc98af",
+    "tests": 61,
+    "seconds": 286.89,
+    "typescript": true,
+    "lint": true,
+    "productionBuild": true,
+    "browser": true
+  },
+  "gateway": {
+    "live": "unverified",
+    "mock4100": "passed separately, 6 tests in 3.86 s",
+    "repeat4100": "bind denied, listener observed, no contact",
+    "dynamicPort": "7 passed in 5.97 s"
+  },
+  "budgetSeconds": 30,
+  "rc": [
+    {
+      "stage": "cold",
+      "wall_s": 13.8341124,
+      "startup_s": 9.0175185,
+      "integration_s": 1.0281174,
+      "export_s": 0.0641426,
+      "storage_s": 0.0265142,
+      "runtime_s": 12.9627154
+    },
+    {
+      "stage": "warm",
+      "wall_s": 13.2727383,
+      "startup_s": 8.0959072,
+      "integration_s": 1.4626828,
+      "export_s": 0.1315696,
+      "storage_s": 0.0558224,
+      "runtime_s": 12.9924278
+    }
+  ],
+  "connected": {
+    "tests": 3,
+    "seconds": 61.17,
+    "views": [
+      [
+        1440,
+        900
+      ],
+      [
+        1280,
+        720
+      ],
+      [
+        768,
+        1024
+      ],
+      [
+        390,
+        844
+      ]
+    ],
+    "browser3127": true,
+    "initialGap_mm": 3,
+    "extendedBoardGap_mm": 1,
+    "restoredGap_mm": 6,
+    "rcJobReused": true,
+    "wideSelection_kOhm": 15,
+    "narrowSelection_kOhm": null
+  },
+  "scan": {
+    "historyCommits": 20,
+    "historyFindings": 0,
+    "apiSourceFindings": 0,
+    "webAndEngineeringTests": 0
+  },
+  "firstRegression": {
+    "total": 64,
+    "passed": 63,
+    "seconds": 675.41,
+    "failure": "WinError 10013 binding 4100"
+  },
+  "finalRegression": {
+    "tests": 65,
+    "passed": 65,
+    "seconds": 508.52,
+    "typescript": true,
+    "lint": true,
+    "nextBuild": true,
+    "normalBrowser3000": true,
+    "browser3127": true,
+    "legacyBrowser": true,
+    "restartDownloadIdentical": true,
+    "geometry_mm3": [
+      22112,
+      24232
+    ],
+    "recoveryDemo": true,
+    "approvalIsolation": true
+  },
+  "screenshots": {
+    "after/assistant-390.png": "cec6972af98631219ef834a14c11b117690df8602d374ebf47461ba0844331e0",
+    "after/assistant-768.png": "be3876d84711595606a9c6352a3d889128f0e84dba87d8296048a065434a3db8",
+    "after/auth.png": "bb1f9c986f00d45b8682d53778105c4ad967a192fcaeb62318c07798069963c1",
+    "after/fit.png": "b689c8ecc3fcb8469295b8d3bfd7b154c6a481d57ca8680695c2a7155b940ea3",
+    "after/landing.png": "384ac3f8ad84c3e815894ccc8fb764647d3207ee2e8ce4fe932604a9301c146e",
+    "after/orbit.png": "81f8b0f55b229b82eba727e6ad8bd515b5995c3d155dca44aa29ebff31a3027e",
+    "after/projects.png": "65322aca91de3391cdb8ff38edef524ad2bbdd3afd44bafa9c68bf77a2226b2a",
+    "after/review.png": "716b82a8f0039e50cce8d890e257c29b2cb148d5f3b46145ad99e6230e01c779",
+    "after/simulation.png": "aa74f015ae6684fefd947599789b9104c2da4914ea641a563aae006f44c6d5be",
+    "after/workspace-1280.png": "28c02b750f881e5281a9544aa9b254a6414b7891e3113bbf9cce0f91e9d6b77d",
+    "after/workspace-390.png": "8724dde4f474902641e2d16533b44a7f60001c5d0ca5f606a318a384b28f062b",
+    "after/workspace-768.png": "91940ba93db9d04286a6e88d26b8e007fa52e1b2d64c97c92a3d829d61c274ea",
+    "after/workspace.png": "b9895c59e90cabb84b81ccadab167d8361b5860f8d4a656d48079382e1472a8b",
+    "before/auth.png": "f12b53c5ac12024b39822ad2f2ccb789a43544f5e2d5b994bed295d8430ba04c",
+    "before/cad90.png": "2fc2d9e5ddbd3c8d764b6b650adb0ae321dee0b318b4fe0ff97a476b2b9462ce",
+    "before/projects.png": "d8207d0da83e93e2d8e37e8cc9d0aaa320c1eb417ddb7aa77c55aa9b4330473f"
+  },
+  "legacyFiles": [
+    {
+      "file": "original.step",
+      "bytes": 29764,
+      "sha256": "5b638bab190a32c66229f0c2f226aa2d41f3fd45233b999dbdaac5417834c412"
+    },
+    {
+      "file": "original.stl",
+      "bytes": 1484,
+      "sha256": "4ee83aa766dc09e07bb497796269a95113333a591b33325c5b70a01e790c9fe9"
+    },
+    {
+      "file": "revised.step",
+      "bytes": 29764,
+      "sha256": "e28978a25d47149849c37809fdc1251c6ed577c7552fe5be1c391e7e0c69d5a1"
+    },
+    {
+      "file": "revised.stl",
+      "bytes": 1484,
+      "sha256": "634ee14812a298c1dc7ce729d569aecc54edf035fcb2ba509c2491c35d291acb"
+    },
+    {
+      "file": "restarted.step",
+      "bytes": 29764,
+      "sha256": "5b638bab190a32c66229f0c2f226aa2d41f3fd45233b999dbdaac5417834c412"
+    },
+    {
+      "file": "wide.zip",
+      "bytes": 35689,
+      "sha256": "0b00b5d2b531caeb00f65723479dbfd50b5946bb3f06be81ba6a1d4e9fe2ce27"
+    },
+    {
+      "file": "narrow.zip",
+      "bytes": 35758,
+      "sha256": "49db58de65dc90bbc191fd4b13561dd4dbf05b44f9d2a711ca7e70ec9e797012"
+    }
+  ],
+  "cleanInstall": {
+    "python": "wheel installation, pip check, import and recovery demo passed",
+    "web": "npm ci --prefer-offline --no-audit --no-fund --ignore-scripts",
+    "packages": 419,
+    "next": "16.4.3",
+    "typescript": "5.9.3",
+    "react": "19.3.0",
+    "buildAndJourneys": "existing checkout"
+  }
+}
