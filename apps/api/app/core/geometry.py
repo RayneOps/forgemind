@@ -22,6 +22,17 @@ def build(d: Enclosure, folder: Path) -> None:
     outer = box(d.length,d.width,d.height,0)
     cutter = box(d.length-2*d.wall,d.width-2*d.wall,d.height,d.floor)
     part = BRepAlgoAPI_Cut(outer,cutter).Shape()
+    if d.features:
+        from OCP.gp import gp_Pnt
+        from OCP.BRepPrimAPI import BRepPrimAPI_MakeBox
+        if d.features.pitch:
+            for x in (-d.features.pitch/2,d.features.pitch/2):
+                tool=BRepPrimAPI_MakeBox(gp_Pnt(x-1,-1,-1),2,2,d.floor+2).Shape()
+                part=BRepAlgoAPI_Cut(part,tool).Shape()
+        if d.features.opening:
+            w=d.features.opening
+            tool=BRepPrimAPI_MakeBox(gp_Pnt(-w/2,-d.width/2-1,d.floor+1),w,d.wall+2,6).Shape()
+            part=BRepAlgoAPI_Cut(part,tool).Shape()
     check(part,d)
     writer = STEPControl_Writer()
     if writer.Transfer(part,STEPControl_AsIs)!=IFSelect_RetDone or writer.Write(str(folder/"part.step"))!=IFSelect_RetDone:
@@ -60,6 +71,8 @@ def check(part,d: Enclosure) -> dict:
     l,w,h=d.length,d.width,d.height
     x,y,z=l-2*d.wall,w-2*d.wall,h-d.floor
     expected=l*w*h-x*y*z
+    if d.features:
+        expected-=(8*d.floor if d.features.pitch else 0)+(d.features.opening or 0)*6*d.wall
     bounds_box = Bnd_Box()
     BRepBndLib.AddOptimal_s(solid,bounds_box)
     lo, hi = bounds_box.CornerMin(), bounds_box.CornerMax()
