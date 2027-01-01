@@ -84,7 +84,7 @@ def reassess(db, job, source):
     return rank(d,cases,data["solver_version"]) | dict(trace_source=source,stages={"evaluate":"completed"})
 
 
-def save(db, project, history, assembly, key, source):
+def save(db, project, history, assembly, key, source, *, commit=True):
     parent = history[0] if history else None
     payload = assembly.model_dump()
     diff = changes(parent.payload if parent else {}, payload)
@@ -117,7 +117,10 @@ def save(db, project, history, assembly, key, source):
                         payload=payload,origins=origins,bindings=bindings,key=key)
     project.updated_at = _now()
     db.add(snapshot)
-    db.commit()
+    if commit:
+        db.commit()
+    else:
+        db.flush()
     return snapshot
 
 

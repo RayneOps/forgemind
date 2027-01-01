@@ -48,6 +48,8 @@ class Gateway:
         self.transport = transport
         self.request_id = uuid4().hex
 
+    system: str | None = None
+
     def __call__(self, request: str, correction: bool) -> str:
         global _cooldown
         url = endpoint()
@@ -68,9 +70,9 @@ class Gateway:
         )
         if correction:
             instruction += " Previous format invalid. Return only schema-valid JSON."
-        payload = dict(model=os.getenv("RAYNEOPS_AI_CHAT_MODEL") or "rayneops-fast",
+        payload = dict(model=os.getenv("RAYNEOPS_AI_CHAT_MODEL") or "rayneops-gem",
                        response_format={"type": "json_object"},
-                       messages=[{"role":"system","content":instruction},{"role":"user","content":request}])
+                       messages=[{"role":"system","content":self.system or instruction},{"role":"user","content":request}])
         headers = {"Authorization": "Bearer " + os.environ["RAYNEOPS_AI_API_KEY"].strip(),
                    "X-Request-ID": self.request_id}
         log.info("Gateway draft id=%s correction=%s", self.request_id, correction)
