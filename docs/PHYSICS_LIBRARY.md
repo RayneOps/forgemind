@@ -1,0 +1,8 @@
+# Development models
+
+All results are numerical or geometric. No physical tests, certification, hardware actuation or manufacturing assurance are represented.
+
+* Open-top rectangular shell in mm. Fixed orientation, sharp corners, no holes. The worker reopens the solid and validates mesh closure. For 80 × 50 × 30, 2 mm walls and floor, the cavity is 76 × 46 × 28 mm. The synthetic 70 × 40 × 12 envelope sits on the inner floor, centred in both horizontal axes. Each lateral gap is half the corresponding difference. At 74 mm length the gap is 1 mm and misses the 2 mm target. At 90 mm outside length it is 6 mm. No connectors, mounting, heat, cables, or real board validation.
+* Ideal step source in V, common ground, resistance in kΩ, capacitance in µF. Inputs use ms and fractional tolerances. The UI part editor displays percent. Nominal plus four independent tolerance corners per resistance. Exact measurement, 121 display samples. Compare baseline and refined integration with the exponential solution. Numerical uncertainty or proximity within 1 µV of the boundary is inconclusive. The best worst-case voltage margin selects a feasible candidate. No load, leakage or source impedance.
+* Ideal unloaded divider. The two fixed resistances bind by their nets. Reversing them changes the result when unequal. Unsupported graphs remain editable without a pass.
+* Damped spring and simple pendulum use the recorded position in metres and angle in degrees against seconds. Playback displays recorded samples. Reduced motion users can scrub. Consult apps/api/app/core/development.json and card.json for references, equations and limits.
