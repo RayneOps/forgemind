@@ -49,6 +49,8 @@ def signature(design):
     cad = model == "enclosure.v1"
     packages = ("build123d","cadquery-ocp-novtk") if cad else ("numpy","scipy")
     solver = os.getenv("CORE_RC_SOLVER","rc_batch.v1") if model=="rc_charge.v1" else model
+    if model=="linear.v1":
+        solver="linear.v1/expm.1"
     provenance = [solver, "workspace.v1", [version(p) for p in packages]]
     return digest(json.dumps([design,provenance], sort_keys=True).encode())
 
@@ -87,6 +89,9 @@ def reassess(db, job, source):
 def save(db, project, history, assembly, key, source, *, commit=True):
     parent = history[0] if history else None
     payload = assembly.model_dump()
+    if assembly.layout and assembly.board:
+        from .pcb import derive
+        payload["layout"]=derive(assembly).model_dump()
     diff = changes(parent.payload if parent else {}, payload)
     number = parent.number+1 if parent else 1
     origins = {k:(f"{source} · r{number}" if k in diff or not parent else parent.origins.get(k,source))
@@ -145,5 +150,8 @@ def report(db, snapshot):
             checks["fit"] = dict(state="blocked")
     for name,error in graph["errors"].items():
         checks[name] = dict(state="unsupported", logs=error)
-    return dict(id=snapshot.id,number=snapshot.number,parent=snapshot.parent,assembly=snapshot.payload,
+    from .system import evaluate
+    circuit=checks.get("circuit",{})
+    output=db.get(Job,circuit["job"]).outputs_json if circuit.get("job") and circuit["state"]=="completed" else {}
+    return dict(system=evaluate(a,checks,output),id=snapshot.id,number=snapshot.number,parent=snapshot.parent,assembly=snapshot.payload,
                 origins=snapshot.origins,checks=checks,**graph)
