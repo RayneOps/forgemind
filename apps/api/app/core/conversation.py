@@ -34,6 +34,8 @@ class UserTurn(Strict):
 
 
 class Decision(Strict):
+    digest: str | None = None
+    revised: Assembly | None = None
     choice: Literal["apply","cancel"]
     fields: list[str] | None = None
     draft: str = Field(default="",max_length=64)

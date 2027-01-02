@@ -1,5 +1,7 @@
 """Conversation orchestration. Keep the snapshot and all job claims in one transaction."""
 import time
+import os
+from app.core.inference import ALIAS, infer, digest
 from fastapi import APIRouter, Depends, BackgroundTasks, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
 from sqlalchemy.exc import IntegrityError
@@ -57,6 +59,12 @@ def evidence(ctx,sid):
     for name,item in snap["checks"].items():
         events.append(Progress(name=name,state=item["state"],job=item.get("job")))
         if item["state"]!="completed":
+            if item["state"]=="failed":
+                category=(item.get("logs") or "").split(" · ")[0]
+                reason={"TimeoutError":"Native worker time limit reached. Retry when resources are available.",
+                        "MemoryError":"Native worker memory limit reached. Simplify the design.",
+                        "WorkerFailure":"Worker validation failed. Check the input graph and installed tools."}
+                lines.append(name+" failed. "+reason.get(category,"Open Evidence to inspect the worker and retry."))
             continue
         if name=="fit":
             x,y,z = item["clearance_mm"]
@@ -105,7 +113,7 @@ def thread(ctx=Depends(scope)):
     turns = conversation(ctx).order_by(Turn.created).all()
     return dict(parent=current.id if current else None, number=current.number if current else 0,
         turns=[dict(id=t.id,key=t.key,text=t.prompt,mode=t.mode,state=t.state,revision=t.revision,
-                    parent=t.parent,**{k:v for k,v in t.content.items() if k not in ("plan","assembly","pending")})
+                    parent=t.parent,candidate=t.content.get("assembly") if t.content.get("digest") else None,**{k:v for k,v in t.content.items() if k not in ("plan","assembly","pending")})
                for t in turns])
 
 
@@ -159,11 +167,21 @@ async def submit(body: UserTurn, tasks: BackgroundTasks, request: Request,
     prompt = body.text
     if previous and previous.state=="clarification" and previous.parent==body.parent:
         prompt = continuation(previous.content.get("pending",previous.prompt),body.text)
-    if body.mode=="gateway" and not (await run_in_threadpool(diagnostic,True))["alias"]:
+    engineer=body.mode=="gateway" and os.getenv("RAYNEOPS_AI_CHAT_MODEL")==ALIAS
+    if engineer and previous and previous.state=="clarification" and previous.parent==body.parent:
+        prompt=previous.content.get("pending",previous.prompt)+"\n"+body.text
+    if body.mode=="gateway":
+        db.rollback()
+    if body.mode=="gateway" and not engineer and not (await run_in_threadpool(diagnostic,True))["alias"]:
         raise HTTPException(503,"Gateway unavailable or model permission missing. Retry or explicitly choose Offline.")
     try:
-        plan = await run_in_threadpool(coordinate,prompt,body.mode,
-            dict(accepted=facts,artifact=body.artifact,revision=body.parent))
+        if engineer:
+            plan,candidate,metrics=await infer(prompt,base,body,request)
+            op=plan.kind
+        else:
+            plan = await run_in_threadpool(coordinate,prompt,body.mode,
+                dict(accepted=facts,artifact=body.artifact,revision=body.parent))
+            op=plan.operations[0].action
     except GatewayError as exc:
         raise HTTPException(exc.status,str(exc)) from None
     except ValueError:
@@ -181,11 +199,10 @@ async def submit(body: UserTurn, tasks: BackgroundTasks, request: Request,
             titles = {"network":"Passive network","sensor":"Classroom sensor","enclosure":"Open-top enclosure",
                       "divider":"Unloaded divider","rc":"RC input circuit","brief":"Solar power conversion"}
             title = " ".join(body.text.split()[:7])[:60].rstrip(" .,")
-            p = Project(owner_id=user.id,title=titles.get(plan.operations[0].action,title))
+            p = Project(owner_id=user.id,title=titles.get(op,title))
             db.add(p)
             db.flush()
         ctx = (db,p)
-        op = plan.operations[0].action
         turn = Turn(owner=user.id,project=p.id,key=body.key,created=time.time(),mode=body.mode,
                     prompt=body.text,parent=body.parent,state="answer",content={})
         p.updated_at = _now()
@@ -193,13 +210,28 @@ async def submit(body: UserTurn, tasks: BackgroundTasks, request: Request,
         db.flush()
         content = dict(plan=plan.model_dump(),draft=body.draft,artifact=body.artifact)
         immediate = None
-        if op=="brief":
+        if engineer:
+            content.update(metrics=metrics,assumptions=plan.assumptions,rationale=plan.rationale)
+        if engineer and candidate is not None:
+            preview=impact(base,candidate,report(db,current)["checks"] if current else {})
+            if not preview.changes:
+                raise HTTPException(422,"Already matches the saved design.")
+            turn.state="review"
+            content.update(assembly=candidate.model_dump(),impact=preview.model_dump(),
+                digest=digest(user.id,p.id,body.parent,candidate),
+                checks=[s.name for s in plan.operations if s.action=="check"],
+                partial=all(s.action in ("set","change","size","resize","value") for s in plan.operations),
+                message="Review the proposed assembly. "+describe(candidate))
+        elif op=="brief":
             content.update(message=SOLAR)
             if not db.query(ProjectRequirement).filter_by(project_id=p.id,text=SOLAR).first():
                 db.add(ProjectRequirement(project_id=p.id,req_type="functional",text=SOLAR,priority="high"))
         elif op=="clarify":
             turn.state="clarification"
-            content.update(clarification(prompt,bool(current)).model_dump(),pending=prompt)
+            if engineer:
+                content.update(message=" ".join(plan.missing),pending=prompt)
+            else:
+                content.update(clarification(prompt,bool(current)).model_dump(),pending=prompt)
         elif op=="unsupported":
             content.update(message="I can build open-top enclosures, a classroom sensor, series RC and passive networks. This operation is unavailable.")
         elif op in ("question","export","compare","run"):
@@ -251,12 +283,20 @@ async def submit(body: UserTurn, tasks: BackgroundTasks, request: Request,
         raise HTTPException(409,"Concurrent change. Reload the project.") from None
 
 
-def selection(ctx,turn,body):
+def selection(ctx,turn,body,previewing=False):
     current = head(ctx,turn.parent)
     if turn.content["draft"]!=body.draft or time.time()-turn.created>900:
         raise HTTPException(409,"The draft changed or review expired. Resubmit for a fresh impact report.")
     base = Assembly.model_validate(current.payload) if current else Assembly()
     proposed = Assembly.model_validate(turn.content["assembly"])
+    if body.revised is not None:
+        if not turn.content.get("digest") or body.fields is not None:
+            raise HTTPException(422,"Revise the full engineering proposal.")
+        revised=body.revised
+        locked={p.ref for p in base.layout.places if p.locked} if base.layout else set()
+        if locked and (revised.layout!=base.layout or revised.parts!=base.parts or revised.pins!=base.pins):
+            raise HTTPException(422,"Unlock the placement in Board first.")
+        proposed=revised
     if body.fields is not None:
         if not turn.content["partial"]:
             raise HTTPException(422,"Apply the complete template.")
@@ -264,6 +304,14 @@ def selection(ctx,turn,body):
             proposed = subset(base,proposed,body.fields)
         except ValueError:
             raise HTTPException(422,"Select a consistent set of changes.") from None
+    if turn.content.get("digest") and not previewing and body.digest!=digest(turn.owner,turn.project,turn.parent,proposed):
+        raise HTTPException(409,"Review this exact draft before applying.")
+    if turn.content.get("digest") and proposed==base:
+        raise HTTPException(422,"No changes to approve.")
+    if turn.content.get("digest") and proposed.board and proposed.layout:
+        from app.core.pcb import derive
+        if proposed.layout!=derive(proposed):
+            raise HTTPException(422,"Refresh placement before approving this draft.")
     if inspect(proposed)["errors"]:
         raise HTTPException(422,"Check the circuit connections first.")
     return base,proposed,current
@@ -272,8 +320,11 @@ def selection(ctx,turn,body):
 @router.post(path+"/{tid}/preview")
 def preview(tid:str,body:Decision,ctx=Depends(scope)):
     turn = require(conversation(ctx).filter_by(id=tid,state="review").first())
-    base,a,current=selection(ctx,turn,body)
-    return impact(base,a,report(ctx[0],current)["checks"] if current else {})
+    base,a,current=selection(ctx,turn,body,True)
+    result=impact(base,a,report(ctx[0],current)["checks"] if current else {}).model_dump()
+    if turn.content.get("digest"):
+        result.update(candidate=a.model_dump(),digest=digest(turn.owner,turn.project,turn.parent,a))
+    return result
 
 
 @router.post(path+"/{tid}")
@@ -294,6 +345,8 @@ def resolve(tid:str,body: Decision,tasks: BackgroundTasks,ctx=Depends(scope)):
         db.commit()
         return dict(revision=None)
     try:
+        # Re-read the immutable head after the conditional review claim.
+        head(ctx,turn.parent)
         execute(ctx,turn,assembly,tasks)
     except IntegrityError:
         db.rollback()
