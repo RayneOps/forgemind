@@ -6,6 +6,13 @@ import time
 import httpx
 from .gateway import endpoint, availability, GatewayError
 
+_accepted: dict[str,float]={}
+
+
+def accepted():
+    _accepted[configuration()]=time.monotonic()
+
+
 _verified: dict[str,float] = {}
 
 
@@ -22,6 +29,8 @@ def diagnostic(probe: bool=False) -> dict:
     state = availability()
     status = dict(configured=state!="unconfigured", key=None, alias=None, state=state,
                   structured=time.monotonic()-_verified.get(configuration(),-1000)<600,
+                  model=os.getenv("RAYNEOPS_AI_CHAT_MODEL") or "rayneops-gem",
+                  accepted=time.monotonic()-_accepted.get(configuration(),-1000)<600,
                   inference="Unverified")
     if not probe or not status["configured"] or state=="cooldown":
         return status
