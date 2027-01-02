@@ -49,8 +49,14 @@ export function Settings() {
       <p>Server configured · {value(status?.configured)}</p>
       <p>Key accepted · {value(status?.key)}</p>
       <p>Alias visible · {value(status?.alias)}</p>
-      <p>Structured plan · {status?.structured ? "Validated" : "Unverified"}</p>
-      <p>Live inference · Unverified</p>
+      <p>
+        Structured completion · {status?.structured ? "Received" : "Unverified"}
+      </p>
+      <p>
+        {status?.model} ·{" "}
+        {status?.accepted ? "Plan validated" : "Plan unverified"} · Live
+        provider identity requires Gateway audit
+      </p>
       <button onClick={() => check(true)}>Check permissions</button>
       {error && <p role="alert">{error}</p>}
     </details>

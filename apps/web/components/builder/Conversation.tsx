@@ -72,7 +72,7 @@ export function Conversation({
     Promise.resolve().then(async () => {
       if (!live) return;
       type(sessionStorage.getItem(key) || "");
-      choose(sessionStorage.getItem("builder-mode:" + uid) || "offline");
+      choose(localStorage.getItem("builder-mode:" + uid) || "offline");
       mark(!!sessionStorage.getItem(draft));
       try {
         await reload();
@@ -122,6 +122,7 @@ export function Conversation({
     wait(true);
     warn("");
     const ctrl = new AbortController();
+    const deadline = window.setTimeout(() => ctrl.abort("deadline"), 65000);
     controller.current = ctrl;
     try {
       token.current =
@@ -160,11 +161,14 @@ export function Conversation({
       }
     } catch (e) {
       warn(
-        ctrl.signal.aborted
-          ? "Stopped. Reopen the project to check any submitted work."
-          : String(e),
+        ctrl.signal.reason === "deadline"
+          ? "Inference timed out. Retry or select Offline."
+          : ctrl.signal.aborted
+            ? "Stopped. Reopen the project to check any submitted work."
+            : String(e),
       );
     } finally {
+      clearTimeout(deadline);
       wait(false);
       controller.current = null;
       requestAnimationFrame(() => input.current?.focus());
@@ -213,6 +217,12 @@ export function Conversation({
                 <strong className="signature">
                   <Cuboid />
                   ForgeMind ·{" "}
+                  {t.metrics && (
+                    <span>
+                      {(t.metrics.elapsed_ms / 1000).toFixed(1)} s / 10 s goal ·{" "}
+                      {t.metrics.repair ? "Repaired" : "First pass"} ·{" "}
+                    </span>
+                  )}
                   {t.mode === "offline" ? "Offline" : "Gateway plan"}
                 </strong>
                 <p>{t.message}</p>
@@ -279,6 +289,7 @@ export function Conversation({
             {dirty ? " · Unsaved workspace draft kept separately" : ""}
           </small>
         )}
+        {mode === "gateway" && <GatewayInfo key={thread.turns.length} />}
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -313,7 +324,7 @@ export function Conversation({
               value={mode}
               onChange={(e) => {
                 choose(e.target.value);
-                sessionStorage.setItem("builder-mode:" + uid, e.target.value);
+                localStorage.setItem("builder-mode:" + uid, e.target.value);
                 write(text);
                 warn("");
               }}
@@ -368,5 +379,26 @@ export function Conversation({
         )}
       </div>
     </section>
+  );
+}
+
+function GatewayInfo() {
+  const [status, set] = useState<import("@/lib/builder").Status | null>();
+  useEffect(() => {
+    void request<import("@/lib/builder").Status>("/builder/status?probe=true")
+      .then(set)
+      .catch(() => set(null));
+  }, []);
+  if (status === undefined) return <small>Gateway · Checking configuration…</small>;
+  if (!status) return <small>Gateway · Status unavailable. Retry or use Offline.</small>;
+  return (
+    <small>
+      Gateway · {status?.model || "Checking configuration"} ·{" "}
+      {status?.configured ? "Configured" : "Setup required"} ·{" "}
+      {status?.alias ? "Visible" : "Visibility unverified"} ·{" "}
+      {status?.structured ? "Completion received" : "Completion unverified"} ·{" "}
+      {status?.accepted ? "Plan accepted" : "Plan unverified"} · 55 s inference
+      budget
+    </small>
   );
 }

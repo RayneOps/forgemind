@@ -1,3 +1,4 @@
+import { EngineeringDraft } from "./EngineeringDraft";
 import { useState } from "react";
 import {
   type Impact,
@@ -97,6 +98,9 @@ export function Review({
     [choices, choose] = useState<string[]>(),
     [busy, wait] = useState(false),
     [error, warn] = useState("");
+  const [revised, revise] = useState<typeof turn.candidate>(),
+    [dirty, mark] = useState(false);
+  const candidate = revised ?? preview.candidate ?? turn.candidate;
   const url = route(project) + "/" + turn.id;
   async function submit(action: string, fields?: string[]) {
     wait(true);
@@ -106,9 +110,11 @@ export function Review({
         choice: action === "cancel" ? "cancel" : "apply",
         draft: await draftDigest(draft),
         fields,
+        revised,
+        digest: preview.digest ?? turn.digest,
       };
       if (action === "preview") {
-        if (!fields?.length) {
+        if (!fields?.length && !revised) {
           choose([]);
           set({
             affected: [],
@@ -118,8 +124,11 @@ export function Review({
             changes: {},
           });
         } else {
-          set(await post<Impact>(url + "/preview", body));
+          const result = await post<Impact>(url + "/preview", body);
+          if (revised && result.candidate) revise(result.candidate);
+          set(result);
           choose(fields);
+          mark(false);
         }
       } else {
         await post(url, body);
@@ -134,9 +143,36 @@ export function Review({
   return (
     <section className="proposal">
       <h3>Review changes</h3>
+      {candidate && (
+        <fieldset disabled={busy || !!choices} style={{ minWidth: 0, border: 0, margin: 0, padding: 0 }}>
+          <p>Proposed purpose · {turn.rationale}</p>
+          {turn.assumptions?.map((s, i) => (
+            <p key={i}>Proposed assumption · {s}</p>
+          ))}
+          <p>Checks · {turn.checks?.join(", ") || "Affected analyses"}</p>
+          <EngineeringDraft
+            a={candidate}
+            project={project}
+            edit={(a) => {
+              revise(a);
+              mark(true);
+            }}
+          />
+          {dirty && (
+            <button type="button" onClick={() => submit("preview")}>
+              Recompute impact
+            </button>
+          )}
+        </fieldset>
+      )}
+      {dirty && (
+        <p role="status">
+          Draft changed. Recompute to refresh the previous impact shown below.
+        </p>
+      )}
       <div className="diff">
         <Changes
-          diff={original.changes}
+          diff={revised ? preview.changes : original.changes}
           choices={choices}
           toggle={
             choices
@@ -165,12 +201,16 @@ export function Review({
       <div className="actions">
         <button
           className="primary"
-          disabled={busy || choices?.length === 0}
+          disabled={busy || dirty || choices?.length === 0}
           onClick={() => submit("apply", choices)}
         >
-          {choices ? "Apply selected" : "Update all affected"}
+          {choices
+            ? "Apply selected"
+            : candidate
+              ? "Apply all"
+              : "Update all affected"}
         </button>
-        {turn.partial && !choices && (
+        {turn.partial && !revised && !choices && (
           <button
             disabled={busy}
             onClick={() => choose(Object.keys(original.changes))}

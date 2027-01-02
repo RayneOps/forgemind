@@ -2,6 +2,8 @@ import { request } from "./api";
 import { download, type Diff } from "./assembly";
 
 export type Impact = {
+  candidate?: import("./assembly").Assembly;
+  digest?: string;
   changes: Diff;
   affected: string[];
   reuse: string[];
@@ -9,6 +11,12 @@ export type Impact = {
   stale: string[];
 };
 export type Turn = {
+  candidate?: import("./assembly").Assembly;
+  digest?: string;
+  checks?: string[];
+  rationale?: string;
+  assumptions?: string[];
+  metrics?: { elapsed_ms: number; repair: string };
   id: string;
   key: string;
   text: string;
@@ -34,6 +42,8 @@ export type Status = {
   configured: boolean;
   alias: boolean | null;
   key: boolean | null;
+  model: string;
+  accepted: boolean;
   structured: boolean;
   inference: string;
 };
