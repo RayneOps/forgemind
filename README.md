@@ -122,3 +122,6 @@ apps/api/app/
 - WebSocket live job updates — currently uses polling
 - Multi-user collaboration — infrastructure ready, not exposed
 - Production deployment (Docker, PostgreSQL, nginx) — requires configuration
+
+
+[Engineering proposals and isolated setup](docs/ENGINEER.md)

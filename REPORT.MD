@@ -258,3 +258,54 @@ Reproduce the regression independently of clean installation with the following 
 ```
 
 Local verification complete within the stated scope. Next external step is independent review of actual footprint data and KiCad 9 reopening in an equipped environment. Physical work and publication remain with the owner.
+
+
+## Sprint 10 · 2027-01-01
+main d483f92 matches the supplied reference. Existing modified database, package script, browser and test changes and reference files preserved. Used full attachment in place of absent root prompt. Inspected snapshot and builder flow. Next add independent engineer protocol. All checks deferred until both implementations are written.
+
+
+### Proposal compiler written, verification deferred
+core/engineer.py and intent.py separate versioned graph operations from role, scope and topology checks. Only explicit series-to-OUT with parallel returns is supported for new primitive networks. Next integrate transport and review.
+
+
+### Transport and review written, verification deferred
+inference.py uses bounded cancellable HTTP, one correction and schema-only feedback. builder releases transactions during inference and rechecks head, ownership and candidate digest. Review reuses Studio controls and server impact. Next add probes, journeys and documentation.
+
+
+### Combined phase ready
+Added tests/engineering/test_engineer.py, engineer_bridge.py, tests/ultra-live.ps1, docs/engineer.env.example and docs/ENGINEER.md. Next run combined checks. Live unverified.
+
+
+### First checks
+Focused pytest on test_engineer.py passed 5 cases including 2 V, alternate units and paired scope. Tightened missing-role checks and bridge environment setup before imports. Combined regression in progress.
+
+
+### HTTP evidence and follow-up
+Controlled paired Gateway suite passed 87 integration tests with the loopback child. Added worker completion polling and saved graph checks to the bridge for the next run, explicit clarification/repair cases and tests/engineer_demo.py for production browser inspection. Existing full suite still running.
+
+
+### 2027-01-02 • Verification resumed
+First full engineering run passed 82/84. The private revision journey hit its native deadline and the legacy builder lacked expected count evidence. Recovery, UI units, types, lint, production build, network and returning browser journeys passed. The interrupted timing1 run is excluded. Focused cases passed 7/7 after admitting the source alongside primitive resistors. Added further checks for omitted mutations and quantity phrasing. Retain 30 s native limit.
+
+
+### 2027-01-02 • Regression results
+Full isolated rerun 87/87 engineering tests passed in 303.91 s with native deadlines unchanged. Replacement timing1 RC cold 9.53 s and warm 4.42 s. All six legacy browser journeys, upgrade, revision export, recovery and scans passed. New graph preview displayed synthetic board and envelope on desktop and mobile. First UI run reached approval but both workers failed, fit blocked. Added safe worker reasons and explicit assertions for OUT, CAD volume and fit. Fixed misleading loading indicator shown during Gateway probe.
+
+
+### 2027-01-02 • Local handoff
+
+The final isolated four-resistor browser journey passed in 141.93 s including startup and teardown. It required OUT = 2 V, verified shell volume, passing fit, 1440 and 390 px layouts, a real Gateway mode selection retained after reload, and a visible 3D envelope. The upstream JSON in this browser journey was synthetic. The separate real Gateway HTTP path used a controlled NVIDIA transport for a loaded divider. Neither proves NVIDIA availability.
+
+|Evidence|Result|
+|---|---|
+|tests/verify.ps1 selected legacy stages, temporary forge-evidence-did1yp2v|Recovery, 2 frontend units, types, lint, build, network, returning, builder, workspace, browser, upgrade, 6 redacted source scans and normal build passed. Initial 82/84 engineering and interrupted timing superseded below.|
+|tests/verify.ps1 -Only engineering,timing1,types,lint,build,engineer,normal, forge-evidence-qe09es88|87/87 engineering with original native budget. Local cold 9.53 s and warm 4.42 s. Static checks and builds passed. First browser graph failed after approval, exact worker cause unavailable.|
+|tests/verify.ps1 -Only build,engineer, forge-evidence-euoxm02w|Production UI and strengthened graph journey passed. Screenshots engineer-1440.png and engineer-390.png in this temporary evidence folder.|
+|Gateway paired fixture, gateway-evidence-p0x46615|87/87 PostgreSQL integration including real FastAPI and Fastify HTTP, persisted loaded graph, generated files, duplicate approval and failed digest check.|
+|Live|0 paid or live inference calls. No admin apply. 0/12 live cases attempted. No inference percentiles or token totals. Target remains 12/12 within ten seconds.|
+
+Nonfatal bcrypt version warning from passlib and one Windows connection-close warning during the successful network browser run. Worker performance varied under load. The first graph failure could not be attributed to a specific cause. Keep the 30 s limit. Synthetic footprints, unverified airwires, mechanical mounting and fabrication remain outside physical sign-off. This version validates bounded language and a subset of circuit topologies. Ambiguous instructions may require explicit role and dimension names. The earlier alias still uses its legacy contract. No new DB schema. See docs/ENGINEER.md for flows, exact file map, owner setup, rollback, live ceiling and request ID audit.
+
+Read-only status main tracking origin/main. Pre-existing changes include apps/api/forgemind.db, apps/web/package.json, tests/engineering/builder_journey.py, tests/returning_demo.py and untracked earlier work. Kept all originals and references in place. Extended the existing untracked tests/verify.py with the engineer journey and screenshot collection. Suggested groups are typed proposals and validation, Gateway transport and owner-scoped approval, editable review and status, controlled tests and live tooling, documentation. Review the pre-existing files separately. No staging, commit, push, branch changes or deployment.
+
+Final restoration in temporary forge-evidence-s2mboml5 passed lint and the production build with the default API target. Final redacted scan passed on 26 selected ForgeMind paths and 14 Gateway paths. Both whitespace checks passed with line-ending warnings. Read-only status at d483f92 showed 13 modified and 65 untracked paths including earlier owner work. Gateway at 3d07283 showed 6 modified and 8 untracked. Both indexes empty. Free space on C: fell to about 80 MiB during final checks. Review disk capacity before larger runs.
